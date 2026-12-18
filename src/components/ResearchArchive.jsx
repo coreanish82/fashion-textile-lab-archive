@@ -1,0 +1,268 @@
+import { useMemo, useState } from 'react'
+import {
+  Search,
+  Plus,
+  ExternalLink,
+  Pencil,
+  Trash2,
+  X,
+  Tag,
+  User,
+  Calendar,
+  BookMarked,
+} from 'lucide-react'
+
+export default function ResearchArchive({
+  items,
+  onAddClick,
+  onEditClick,
+  onDeleteClick,
+}) {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedTag, setSelectedTag] = useState('전체')
+
+  const allTags = useMemo(() => {
+    const tagSet = new Set()
+    items.forEach((item) => {
+      item.tags.forEach((tag) => tagSet.add(tag))
+    })
+    return ['전체', ...Array.from(tagSet)]
+  }, [items])
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return items.filter((item) => {
+      const matchesTag =
+        selectedTag === '전체' || item.tags.includes(selectedTag)
+      const matchesQuery =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q) ||
+        item.researchers.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.tags.some((t) => t.toLowerCase().includes(q))
+      return matchesTag && matchesQuery
+    })
+  }, [items, searchQuery, selectedTag])
+
+  const handleTagToggle = (tag) => {
+    setSelectedTag((prev) => (prev === tag && tag !== '전체' ? '전체' : tag))
+  }
+
+  return (
+    <section className="space-y-6">
+      {/* Editorial Intro & Action Banner */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5E1D8] bg-white p-6 shadow-[0_1px_3px_rgba(27,42,74,0.04)] sm:flex-row sm:items-center">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F2EFE9] px-3 py-1 text-xs font-semibold text-[#1B2A4A]">
+            <BookMarked className="h-3.5 w-3.5" />
+            Lab Research Repository
+          </span>
+          <h2 className="mt-2.5 text-xl font-bold tracking-tight text-[#1F242D] sm:text-2xl">
+            의류학과 연구 아카이브
+          </h2>
+          <p className="mt-1 text-sm text-[#5A6270]">
+            교수님·대학원생·학부연구생이 함께 축적하는 섬유 소재, 천연염색, 스마트 의류 및 패션 트렌드 연구 기록입니다.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onAddClick}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1B2A4A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          <span>새 연구 등록</span>
+        </button>
+      </div>
+
+      {/* Search & Tag Filter Bar */}
+      <div className="space-y-4 rounded-2xl border border-[#E5E1D8] bg-white p-5 shadow-[0_1px_3px_rgba(27,42,74,0.03)]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8290]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="연구 제목, 요약, 연구자, 키워드(#태그)로 검색해 보세요..."
+            className="w-full rounded-xl border border-[#DAD5CB] bg-[#FAF9F6] py-2.5 pl-10 pr-10 text-sm text-[#1F242D] placeholder:text-[#8A919E] outline-none transition focus:border-[#1B2A4A] focus:bg-white focus:ring-2 focus:ring-[#1B2A4A]/10"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#7B8290] hover:bg-[#ECE9E2] hover:text-[#1F242D] cursor-pointer"
+              aria-label="검색어 지우기"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-[#646B78]">
+            <Tag className="h-3.5 w-3.5" />
+            주제 태그
+          </span>
+          {allTags.map((tag) => {
+            const isActive = selectedTag === tag
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => handleTagToggle(tag)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#1B2A4A] text-white shadow-xs'
+                    : 'border border-[#E3DFD6] bg-[#FAF9F6] text-[#454D5B] hover:border-[#1B2A4A]/40 hover:bg-[#F0EDE6] hover:text-[#1B2A4A]'
+                }`}
+              >
+                {tag === '전체' ? '전체 보기' : `#${tag}`}
+              </button>
+            )
+          })}
+        </div>
+
+        {(selectedTag !== '전체' || searchQuery.trim()) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-3 text-xs text-[#5A6270]">
+            <div>
+              검색 결과 <strong className="text-[#1B2A4A]">{filteredItems.length}건</strong>
+              {selectedTag !== '전체' && (
+                <span>
+                  {' '}
+                  · 선택된 태그 <strong className="text-[#1B2A4A]">#{selectedTag}</strong>
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTag('전체')
+                setSearchQuery('')
+              }}
+              className="font-semibold text-[#1B2A4A] underline-offset-2 hover:underline cursor-pointer"
+            >
+              필터 초기화
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Research Cards Grid */}
+      {filteredItems.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#D5D0C5] bg-white/80 px-6 py-16 text-center">
+          <p className="text-base font-semibold text-[#2C3038]">
+            조건에 맞는 연구 자료가 없습니다.
+          </p>
+          <p className="mt-1.5 text-sm text-[#6B7280]">
+            검색어를 바꾸거나 태그 필터를 해제해 보세요.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedTag('전체')
+              setSearchQuery('')
+            }}
+            className="mt-4 rounded-lg border border-[#DAD5CB] bg-white px-4 py-2 text-xs font-semibold text-[#1B2A4A] transition hover:bg-[#F7F6F2] cursor-pointer"
+          >
+            전체 연구 보기
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {filteredItems.map((item) => (
+            <article
+              key={item.id}
+              className="group flex flex-col justify-between rounded-2xl border border-[#E5E1D8] bg-white p-6 shadow-[0_1px_3px_rgba(27,42,74,0.03)] transition duration-200 hover:-translate-y-0.5 hover:border-[#C9C3B7] hover:shadow-[0_10px_25px_rgba(27,42,74,0.07)]"
+            >
+              <div>
+                {/* Meta row */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center rounded-md bg-[#EEF1F6] px-2.5 py-1 text-xs font-semibold text-[#1B2A4A]">
+                    {item.category}
+                  </span>
+                  <div className="flex items-center gap-3 text-xs text-[#6B7280]">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" />
+                      {item.year}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <User className="h-3.5 w-3.5" />
+                      {item.researchers}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Title & Summary */}
+                <h3 className="mt-3.5 text-lg font-bold leading-snug text-[#1F242D] group-hover:text-[#1B2A4A]">
+                  {item.title}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#4E5664]">
+                  {item.summary}
+                </p>
+
+                {/* Clickable Tags */}
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {item.tags.map((tag) => {
+                    const isSelected = selectedTag === tag
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => handleTagToggle(tag)}
+                        title={`#${tag} 태그로 필터링`}
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#1B2A4A] text-white'
+                            : 'bg-[#F3F1EC] text-[#3B4250] hover:bg-[#1B2A4A]/10 hover:text-[#1B2A4A]'
+                        }`}
+                      >
+                        #{tag}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Card Footer: External link & Actions */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EDE6] pt-4">
+                {item.linkUrl ? (
+                  <a
+                    href={item.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B2A4A] underline-offset-4 transition hover:text-[#2E4A84] hover:underline"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.linkLabel || '외부 논문·파일 열기'}</span>
+                  </a>
+                ) : (
+                  <span className="text-xs text-[#9AA0AC]">연결된 외부 파일 없음</span>
+                )}
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onEditClick(item)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#525A68] transition hover:border-[#E2DDD4] hover:bg-[#FAF9F6] hover:text-[#1B2A4A] cursor-pointer"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    <span>수정</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteClick(item)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#6B7280] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>삭제</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
