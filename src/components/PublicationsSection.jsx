@@ -19,7 +19,11 @@ import {
   FileCheck2,
 } from 'lucide-react'
 import { extractTextFromPdf } from '../utils/pdfParser'
-import { analyzePaperFromPdfText } from '../utils/aiService'
+import {
+  analyzePaperFromPdfText,
+  formatGeminiErrorMessage,
+  GEMINI_MODEL,
+} from '../utils/aiService'
 
 const EMPTY_FORM = {
   title: '',
@@ -123,13 +127,18 @@ export default function PublicationsSection({
       })
       setShowManualForm(true)
       onNotify(
-        analyzed.mode === 'gemini'
-          ? 'Gemini AI가 PDF에서 제목·저자·초록·키워드를 도출했습니다!'
+        analyzed.mode === GEMINI_MODEL
+          ? `Gemini (${GEMINI_MODEL})가 PDF에서 제목·저자·초록·키워드를 도출했습니다!`
           : 'PDF에서 제목·저자·초록·키워드를 자동 도출했습니다. 내용을 확인해 보세요!',
       )
     } catch (err) {
       console.error('PDF extraction error:', err)
-      onNotify('PDF 분석 중 오류가 발생했습니다. 다른 PDF 파일로 시도해 주세요.', 'error')
+      onNotify(
+        err.status || err.friendlyMessage
+          ? formatGeminiErrorMessage(err)
+          : 'PDF 분석 중 오류가 발생했습니다. 다른 PDF 파일로 시도해 주세요.',
+        'error',
+      )
     } finally {
       setIsParsingPdf(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -317,8 +326,8 @@ export default function PublicationsSection({
                 {extractedPreview && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8B1E2D]">
                     <CheckCircle2 className="h-3 w-3" />
-                    {extractedPreview.mode === 'gemini'
-                      ? 'Gemini AI 추출'
+                    {extractedPreview.mode === GEMINI_MODEL
+                      ? `Gemini (${GEMINI_MODEL}) 추출`
                       : '자동 텍스트 파싱 추출'}
                   </span>
                 )}

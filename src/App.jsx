@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import {
   CheckCircle2,
   Info,
@@ -19,12 +19,18 @@ import {
   serverTimestamp,
 } from 'firebase/firestore'
 import { auth, googleProvider, db, ADMIN_EMAIL } from './firebase'
-import { getSavedGeminiKey, saveGeminiKey } from './utils/aiService'
+import {
+  getSavedGeminiKey,
+  saveGeminiKey,
+  clearGeminiKey,
+  GEMINI_MODEL,
+} from './utils/aiService'
 import Header from './components/Header'
 import ProjectsSection from './components/ProjectsSection'
 import RelatedStudiesSection from './components/RelatedStudiesSection'
 import PublicationsSection from './components/PublicationsSection'
 import CoursesSection from './components/CoursesSection'
+import ContentIdeasSection from './components/ContentIdeasSection'
 import AiSettingsModal from './components/AiSettingsModal'
 import ConfirmModal from './components/ConfirmModal'
 import {
@@ -32,6 +38,7 @@ import {
   INITIAL_RELATED_STUDIES,
   INITIAL_PUBLICATIONS,
   INITIAL_COURSES,
+  INITIAL_CONTENT_IDEAS,
 } from './data/sampleData'
 
 export default function App() {
@@ -41,7 +48,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
 
-  // Gemini API Key (browser local only, never in .env or GitHub)
+  // Gemini API Key (browser localStorage ONLY — never in source code or GitHub)
   const [geminiApiKey, setGeminiApiKey] = useState(() => getSavedGeminiKey())
   const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false)
 
@@ -51,12 +58,15 @@ export default function App() {
   const [aiInsights, setAiInsights] = useState([])
   const [publications, setPublications] = useState([])
   const [courses, setCourses] = useState([])
+  const [contentIdeas, setContentIdeas] = useState([])
+  const [legacyResearchItems, setLegacyResearchItems] = useState([])
 
   const [loadingMap, setLoadingMap] = useState({
     projects: true,
     related: true,
     publications: true,
     courses: true,
+    ideas: true,
   })
   const [firestoreError, setFirestoreError] = useState('')
 
@@ -164,14 +174,79 @@ export default function App() {
       },
     )
 
+    const unsubIdeas = onSnapshot(
+      query(collection(db, 'content_ideas'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setContentIdeas(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadingMap((prev) => ({ ...prev, ideas: false }))
+      },
+      (err) => {
+        handleSnapError('content_ideas', err)
+        setLoadingMap((prev) => ({ ...prev, ideas: false }))
+      },
+    )
+
+    // Also read Stage 2 research_items so dropdown includes any earlier saved records
+    const unsubLegacy = onSnapshot(
+      query(collection(db, 'research_items'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setLegacyResearchItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      },
+      () => {},
+    )
+
     return () => {
       unsubProjects()
       unsubRelated()
       unsubInsights()
       unsubPubs()
       unsubCourses()
+      unsubIdeas()
+      unsubLegacy()
     }
   }, [])
+
+  // Unified dropdown options of all existing Firestore research records for AI generation
+  const existingResearchOptions = useMemo(() => {
+    const list = []
+    projects.forEach((p) =>
+      list.push({
+        refKey: `project:${p.id}`,
+        sourceLabel: '연구과제',
+        title: p.title,
+        summary: p.summary,
+        tags: p.tags || [],
+      }),
+    )
+    relatedStudies.forEach((r) =>
+      list.push({
+        refKey: `related:${r.id}`,
+        sourceLabel: r.recordType || '관련연구',
+        title: r.title,
+        summary: r.keyFindings ? `${r.summary}\n(핵심발견: ${r.keyFindings})` : r.summary,
+        tags: r.tags || [],
+      }),
+    )
+    publications.forEach((pub) =>
+      list.push({
+        refKey: `pub:${pub.id}`,
+        sourceLabel: '출판논문',
+        title: pub.title,
+        summary: pub.abstract,
+        tags: pub.keywords || [],
+      }),
+    )
+    legacyResearchItems.forEach((item) =>
+      list.push({
+        refKey: `archive:${item.id}`,
+        sourceLabel: '연구아카이브',
+        title: item.title,
+        summary: item.summary,
+        tags: item.tags || [],
+      }),
+    )
+    return list
+  }, [projects, relatedStudies, publications, legacyResearchItems])
 
   // Google Auth handlers
   const handleGoogleLogin = async () => {
@@ -179,7 +254,7 @@ export default function App() {
       const result = await signInWithPopup(auth, googleProvider)
       const email = result.user?.email || ''
       if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        showToast('관리자 계정으로 로그인되었습니다. 모든 메뉴 편집이 가능합니다.')
+        showToast('관리자 계정으로 로그인되었습니다. 모든 메뉴 편집 및 AI 생성이 가능합니다.')
       } else {
         showToast(
           '관리자 계정이 아니므로 열람 전용 모드로 이용하실 수 있습니다.',
@@ -201,6 +276,7 @@ export default function App() {
 
   const handleLogout = async () => {
     await signOut(auth)
+    setIsAiSettingsOpen(false)
     showToast('로그아웃되었습니다. 일반 열람 모드로 전환합니다.', 'info')
   }
 
@@ -209,10 +285,16 @@ export default function App() {
     setGeminiApiKey(newKey)
     showToast(
       newKey
-        ? 'Gemini API 키가 현재 브라우저에 저장되었습니다.'
-        : 'Gemini API 키가 삭제되었습니다. 기본 스마트 분석 모드로 동작합니다.',
+        ? `Gemini API 키가 브라우저에 안전하게 저장되었습니다. (${GEMINI_MODEL})`
+        : 'Gemini API 키가 비워졌습니다.',
       'info',
     )
+  }
+
+  const handleDeleteGeminiKey = () => {
+    clearGeminiKey()
+    setGeminiApiKey('')
+    showToast('브라우저에 저장된 Gemini API 키를 삭제했습니다.', 'info')
   }
 
   // Generic Firestore Save helper
@@ -333,9 +415,17 @@ export default function App() {
           })
         }
       }
-      showToast(
-        '4개 메뉴(과제 3 · 관련연구 4 · 논문 3 · 학부6/대학원8 강의) 샘플을 모두 채웠습니다!',
-      )
+      if (contentIdeas.length === 0) {
+        for (const item of [...INITIAL_CONTENT_IDEAS].reverse()) {
+          const { id: _ignore, ...rest } = item
+          await addDoc(collection(db, 'content_ideas'), {
+            ...rest,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        }
+      }
+      showToast('비어 있는 모든 메뉴에 의류학과 샘플 데이터를 채웠습니다!')
     } catch (err) {
       console.error('Seed all error:', err)
       showToast('샘플 채우기 중 오류가 발생했습니다.', 'error')
@@ -348,13 +438,15 @@ export default function App() {
     !loadingMap.projects &&
     !loadingMap.related &&
     !loadingMap.publications &&
-    !loadingMap.courses
+    !loadingMap.courses &&
+    !loadingMap.ideas
   const anyEmpty =
     allLoaded &&
     (projects.length === 0 ||
       relatedStudies.length === 0 ||
       publications.length === 0 ||
-      courses.length === 0)
+      courses.length === 0 ||
+      contentIdeas.length === 0)
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF7F6] text-[#1F242D]">
@@ -366,6 +458,7 @@ export default function App() {
           related: relatedStudies.length,
           publications: publications.length,
           courses: courses.length,
+          ideas: contentIdeas.length,
         }}
         user={user}
         isAdmin={isAdmin}
@@ -389,12 +482,12 @@ export default function App() {
           </div>
         )}
 
-        {/* Admin Quick-Seed Helper Bar if any new section is empty */}
+        {/* Admin Quick-Seed Helper Bar if any section is empty */}
         {isAdmin && anyEmpty && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EBCBD1] bg-[#FDF4F6] px-5 py-3.5 text-xs text-[#5E2832]">
             <div>
               <strong className="text-[#8B1E2D]">관리자 빠른 시작:</strong>{' '}
-              아직 비어 있는 메뉴(연구과제 3 · 관련연구 4 · 출판논문 3 · 학부6/대학원8 강의)에 의류학과 샘플 데이터를 한 번에 채워 넣고 바로 수정해 보세요.
+              아직 비어 있는 메뉴에 의류학과 샘플 데이터를 한 번에 채워 넣고 바로 수정해 보실 수 있습니다.
             </div>
             <button
               type="button"
@@ -488,7 +581,7 @@ export default function App() {
             isAdmin={isAdmin}
             isSaving={isSaving}
             isSeeding={isSeeding}
-            geminiApiKey={geminiApiKey}
+            geminiApiKey={isAdmin ? geminiApiKey : ''}
             onSavePublication={(payload, docId) =>
               saveToCollection('publications', payload, docId, '출판 논문')
             }
@@ -538,6 +631,35 @@ export default function App() {
             onNavigateTab={setActiveTab}
           />
         )}
+
+        {activeTab === 'ideas' && (
+          <ContentIdeasSection
+            ideas={contentIdeas}
+            existingResearchOptions={existingResearchOptions}
+            loading={loadingMap.ideas}
+            isAdmin={isAdmin}
+            isSaving={isSaving}
+            isSeeding={isSeeding}
+            geminiApiKey={geminiApiKey}
+            adminEmail={user?.email || ''}
+            onOpenAiSettings={() => setIsAiSettingsOpen(true)}
+            onSaveIdea={(payload, docId) =>
+              saveToCollection('content_ideas', payload, docId, '콘텐츠 아이디어·초고')
+            }
+            onDeleteRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'content_ideas',
+                id: item.id,
+                title: item.title,
+                label: '콘텐츠 아이디어·초고',
+              })
+            }
+            onSeedIdeas={() =>
+              seedCollection('content_ideas', INITIAL_CONTENT_IDEAS, '콘텐츠 아이디어 3건', true)
+            }
+            onNotify={showToast}
+          />
+        )}
       </main>
 
       <footer className="border-t border-[#EAE1DF] bg-white/75 py-5">
@@ -546,20 +668,23 @@ export default function App() {
             Fashion &amp; Textile Lab Archive · 의류학과 연구실 아카이브
           </p>
           <p>
-            Firebase Cloud Firestore 실시간 연동 · 브라우저 PDF 파싱 &amp; AI 후속 연구 도출
+            Firebase Firestore 실시간 연동 · 관리자 전용 Gemini ({GEMINI_MODEL}) AI 초고 스튜디오
           </p>
         </div>
       </footer>
 
-      {/* AI Key Settings Modal */}
-      <AiSettingsModal
-        isOpen={isAiSettingsOpen}
-        currentKey={geminiApiKey}
-        onSave={handleSaveGeminiKey}
-        onClose={() => setIsAiSettingsOpen(false)}
-      />
+      {/* Admin-Only AI Key Settings Modal */}
+      {isAdmin && (
+        <AiSettingsModal
+          isOpen={isAiSettingsOpen}
+          currentKey={geminiApiKey}
+          onSave={handleSaveGeminiKey}
+          onDelete={handleDeleteGeminiKey}
+          onClose={() => setIsAiSettingsOpen(false)}
+        />
+      )}
 
-      {/* Delete Confirm Modal */}
+      {/* Admin-Only Delete Confirm Modal */}
       {isAdmin && (
         <ConfirmModal
           isOpen={Boolean(deleteTarget)}

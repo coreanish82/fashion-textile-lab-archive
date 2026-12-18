@@ -20,7 +20,11 @@ import {
   History,
 } from 'lucide-react'
 import { RELATED_RECORD_TYPES } from '../data/sampleData'
-import { analyzeRelatedStudiesForFollowUp } from '../utils/aiService'
+import {
+  analyzeRelatedStudiesForFollowUp,
+  formatGeminiErrorMessage,
+  GEMINI_MODEL,
+} from '../utils/aiService'
 
 const EMPTY_FORM = {
   recordType: '관련 연구 자료',
@@ -131,16 +135,11 @@ export default function RelatedStudiesSection({
       })
       setAnalysisResult(result)
       onNotify(
-        result.mode === 'gemini'
-          ? 'Gemini AI가 축적된 연구·미팅 기록을 분석해 후속 연구를 도출했습니다!'
-          : '축적된 DB 기록을 교차 분석해 후속 연구 주제를 도출했습니다.',
+        `${GEMINI_MODEL} AI가 축적된 연구·미팅 기록을 분석해 후속 연구를 도출했습니다!`,
       )
     } catch (err) {
       console.error('AI analysis error:', err)
-      onNotify(
-        `AI 분석 중 오류가 발생했습니다: ${err.message || 'API 키를 확인해 주세요.'}`,
-        'error',
-      )
+      onNotify(formatGeminiErrorMessage(err), 'error')
     } finally {
       setIsAnalyzing(false)
     }
@@ -237,14 +236,15 @@ export default function RelatedStudiesSection({
         )}
       </div>
 
-      {/* AI Follow-up Research Studio Panel */}
+      {/* Admin-Only AI Follow-up Research Studio Panel */}
+      {isAdmin && (
       <div className="rounded-2xl border border-[#E7C6CC] bg-gradient-to-br from-[#FFF9FA] via-white to-[#FDF3F5] p-6 shadow-[0_4px_18px_rgba(139,30,45,0.06)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8B1E2D] px-3 py-1 text-xs font-semibold text-white">
                 <Sparkles className="h-3.5 w-3.5" />
-                AI 후속 연구 도출 엔진
+                AI 후속 연구 도출 엔진 ({GEMINI_MODEL})
               </span>
               <span className="rounded-full border border-[#EBCBD1] bg-white px-2.5 py-0.5 text-xs font-medium text-[#7A303B]">
                 분석 대상 DB: 관련 연구 {studyCount}건 · 랩 미팅 {meetingCount}건
@@ -255,8 +255,8 @@ export default function RelatedStudiesSection({
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[#69565A]">
               {geminiApiKey
-                ? '현재 Google Gemini AI가 연결되어 있습니다. 아래 버튼을 누르면 DB 전체 기록을 심층 분석해 후속 연구를 제안합니다.'
-                : '지금 바로 DB 교차 분석으로 체험할 수 있으며, 무료 Gemini API 키를 입력하면 생성형 AI 심층 분석으로 자동 업그레이드됩니다.'}
+                ? `현재 ${GEMINI_MODEL} 모델이 연결되어 있습니다. 아래 버튼을 누르면 DB 전체 기록을 심층 분석해 후속 연구를 제안합니다.`
+                : '오른쪽 위 ‘AI 설정(API 키)’에서 본인의 Gemini API 키를 저장하시면 축적된 DB 기록을 분석해 후속 연구를 도출합니다.'}
             </p>
           </div>
 
@@ -266,7 +266,7 @@ export default function RelatedStudiesSection({
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2C2C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#8B1E2D] transition hover:bg-[#FDF2F4] cursor-pointer"
           >
             <KeyRound className="h-3.5 w-3.5" />
-            <span>{geminiApiKey ? 'Gemini 키 변경' : '무료 Gemini API 키 연결'}</span>
+            <span>{geminiApiKey ? 'AI 설정(API 키)' : 'API 키 등록하기'}</span>
           </button>
         </div>
 
@@ -436,6 +436,7 @@ export default function RelatedStudiesSection({
           </div>
         )}
       </div>
+      )}
 
       {/* Filter & Search Bar for Records */}
       <div className="space-y-4 rounded-2xl border border-[#EAE1DF] bg-white p-5 shadow-[0_1px_3px_rgba(139,30,45,0.03)]">

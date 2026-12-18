@@ -427,3 +427,41 @@ export const INITIAL_COURSES = [
 export const PROJECT_STATUSES = ['진행 중', '완료', '기획 중']
 export const RELATED_RECORD_TYPES = ['관련 연구 자료', '랩 미팅 기록']
 export const OUTCOME_TYPES = ['출판논문', '연구과제', '수상성과', '교육성과', '전시성과', '연구성과']
+export const IDEA_CATEGORIES = ['세미나 주제', '학회 발표 초고', '교육 콘텐츠']
+export const IDEA_STATUSES = ['아이디어', '초고 작성 중', '검토 완료']
+
+export const INITIAL_CONTENT_IDEAS = [
+  {
+    id: 'idea-1',
+    title: '2026 춘계 한국복식학회 발표 초고: 천연염색과 바이오 마감의 융합 가능성',
+    category: '학회 발표 초고',
+    status: '초고 작성 중',
+    author: '이소희 교수 · 김민지',
+    target: '2026 춘계학술대회 (구두발표)',
+    updatedDate: '2026-12-16',
+    content:
+      '1. 연구 배경: 글로벌 섬유 산업의 탄소중립 규제 강화와 비불소·천연 염색 수요 급증\n2. 핵심 실험 결과: 키토산 전처리 기반 쪽+황백 복합염색 직물의 세탁견뢰도 4-5등급 달성\n3. 시사점: 고부가가치 친환경 헬스케어 의류 및 영유아용 섬유 시장 적용 방안',
+  },
+  {
+    id: 'idea-2',
+    title: '연구실 정기 세미나: EU 디지털 제품 여권(DPP)이 의류학과 소재 연구에 미치는 영향',
+    category: '세미나 주제',
+    status: '아이디어',
+    author: '정서연 석사과정',
+    target: '1월 2주차 랩 세미나',
+    updatedDate: '2026-12-14',
+    content:
+      '- 유럽연합 에코디자인 규정(ESPR)에 따른 의류 소재 이력 추적 의무화 타임라인 정리\n- 단일 소재(Mono-material) 설계 vs 혼방 섬유의 화학적 리사이클 기술 비교\n- 토론 질문: 우리 연구실의 기능성·스마트 섬유 프로토타입에 분리배출 설계를 어떻게 반영할 수 있을까?',
+  },
+  {
+    id: 'idea-3',
+    title: '학부 전공 수업용 해설: 스마트 의류와 전도성 원사의 원리 쉽게 이해하기',
+    category: '교육 콘텐츠',
+    status: '검토 완료',
+    author: '한도윤 박사과정',
+    target: '의류소재공학 3학년 특강 & 카드뉴스',
+    updatedDate: '2026-12-10',
+    content:
+      '[도입] 운동복이 내 근육 피로도를 알려준다면? 일상 속 웨어러블 텍스타일 사례 3가지\n[본론] 일반 실과 전도성 원사의 차이, 세탁 내구성을 지키는 봉제·자수 팁\n[실습 아이디어] LED와 전도성 실을 활용한 15분 간단 회로 패치 제작 워크숍 구성안',
+  },
+]
