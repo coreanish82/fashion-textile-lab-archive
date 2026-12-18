@@ -74,11 +74,11 @@ export default function Header({
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-editorial text-2xl font-bold tracking-tight text-[#8B1E2D] sm:text-[26px] leading-none">
-                Fashion &amp; Textile Lab Archive
+              <h1 className="text-xl font-extrabold tracking-tight text-[#8B1E2D] sm:text-2xl leading-none">
+                GNU_Textile Science Lab.
               </h1>
               <p className="mt-1 text-xs font-medium text-[#6C5E61]">
-                의류학과 연구과제 · 관련연구 · 출판논문 · 강의 · AI 초고 스튜디오
+                의류학과 연구과제 · 관련연구 · 출판논문 · 학술발표 · 강의 · AI 초고 스튜디오
               </p>
             </div>
           </div>

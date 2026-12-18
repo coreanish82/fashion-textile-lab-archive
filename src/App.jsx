@@ -25,6 +25,10 @@ import {
   clearGeminiKey,
   GEMINI_MODEL,
 } from './utils/aiService'
+import {
+  savePdfChunksToFirestore,
+  deletePdfChunksFromFirestore,
+} from './utils/pdfStorage'
 import Header from './components/Header'
 import ProjectsSection from './components/ProjectsSection'
 import RelatedStudiesSection from './components/RelatedStudiesSection'
@@ -380,10 +384,68 @@ export default function App() {
     }
   }
 
+  // Publication save with optional free Firestore chunked PDF storage
+  const handleSavePublication = async (payload, docId, pdfFile = null) => {
+    if (!isAdmin) {
+      showToast('관리자만 출판 논문을 저장할 수 있습니다.', 'error')
+      return false
+    }
+    setIsSaving(true)
+    try {
+      let targetDocId = docId
+      if (targetDocId) {
+        await updateDoc(doc(db, 'publications', targetDocId), {
+          ...payload,
+          updatedAt: serverTimestamp(),
+        })
+      } else {
+        const createdRef = await addDoc(collection(db, 'publications'), {
+          ...payload,
+          pdfStored: false,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+        targetDocId = createdRef.id
+      }
+
+      if (pdfFile) {
+        const pdfMeta = await savePdfChunksToFirestore(targetDocId, pdfFile)
+        await updateDoc(doc(db, 'publications', targetDocId), {
+          ...pdfMeta,
+          updatedAt: serverTimestamp(),
+        })
+      }
+
+      showToast(
+        pdfFile
+          ? '출판 논문과 다운로드용 PDF 파일이 Firestore에 저장되었습니다!'
+          : docId
+            ? '출판 논문이 수정되었습니다.'
+            : '새 출판 논문이 Firestore에 등록되었습니다.',
+      )
+      return true
+    } catch (err) {
+      console.error('Save publication error:', err)
+      showToast(
+        err.message ||
+          (err.code === 'permission-denied'
+            ? '쓰기 권한이 없습니다. Firestore 보안 규칙을 확인해 주세요.'
+            : '저장 중 오류가 발생했습니다.'),
+        'error',
+      )
+      return false
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   // Generic Delete confirm handler
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !isAdmin) return
     try {
+      if (deleteTarget.collectionName === 'publications') {
+        await deletePdfChunksFromFirestore(deleteTarget.id)
+      }
       await deleteDoc(doc(db, deleteTarget.collectionName, deleteTarget.id))
       showToast(`${deleteTarget.label} 항목이 삭제되었습니다.`)
     } catch (err) {
@@ -646,9 +708,7 @@ export default function App() {
             isSaving={isSaving}
             isSeeding={isSeeding}
             geminiApiKey={isAdmin ? geminiApiKey : ''}
-            onSavePublication={(payload, docId) =>
-              saveToCollection('publications', payload, docId, '출판 논문')
-            }
+            onSavePublication={handleSavePublication}
             onDeleteRequest={(item) =>
               setDeleteTarget({
                 collectionName: 'publications',
@@ -758,7 +818,7 @@ export default function App() {
       <footer className="border-t border-[#EAE1DF] bg-white/75 py-5">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-[#6B7280] sm:flex-row sm:px-6 lg:px-8">
           <p className="font-medium text-[#3B4250]">
-            Fashion &amp; Textile Lab Archive · 의류학과 연구실 아카이브
+            GNU_Textile Science Lab. · 의류학과 연구실 아카이브
           </p>
           <p>
             Firebase Firestore 실시간 연동 · 관리자 전용 Gemini ({GEMINI_MODEL}) AI 초고 스튜디오
