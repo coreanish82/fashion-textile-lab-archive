@@ -18,6 +18,8 @@ import {
   X,
   KeyRound,
   History,
+  Globe,
+  Lock,
 } from 'lucide-react'
 import { RELATED_RECORD_TYPES } from '../data/sampleData'
 import {
@@ -28,6 +30,7 @@ import {
 
 const EMPTY_FORM = {
   recordType: '관련 연구 자료',
+  isPublic: true,
   title: '',
   date: new Date().toISOString().slice(0, 10),
   author: '',
@@ -48,6 +51,7 @@ export default function RelatedStudiesSection({
   geminiApiKey,
   onOpenAiSettings,
   onSaveRecord,
+  onToggleRecordVisibility,
   onDeleteRecordRequest,
   onSaveAiInsight,
   onDeleteInsightRequest,
@@ -55,6 +59,7 @@ export default function RelatedStudiesSection({
   onNotify,
 }) {
   const [selectedType, setSelectedType] = useState('전체')
+  const [visibilityFilter, setVisibilityFilter] = useState('전체')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState('전체')
 
@@ -75,6 +80,7 @@ export default function RelatedStudiesSection({
       if (editingItem) {
         setForm({
           recordType: editingItem.recordType || '관련 연구 자료',
+          isPublic: editingItem.isPublic !== false,
           title: editingItem.title || '',
           date: editingItem.date || new Date().toISOString().slice(0, 10),
           author: editingItem.author || '',
@@ -90,15 +96,27 @@ export default function RelatedStudiesSection({
     }
   }, [isModalOpen, editingItem])
 
+  // 비로그인/일반 방문자는 공개(isPublic !== false) 자료만 표시
+  const visibleRecords = useMemo(() => {
+    if (isAdmin) return records
+    return records.filter((r) => r.isPublic !== false)
+  }, [records, isAdmin])
+
   const allTags = useMemo(() => {
     const set = new Set()
-    records.forEach((r) => (r.tags || []).forEach((t) => set.add(t)))
+    visibleRecords.forEach((r) => (r.tags || []).forEach((t) => set.add(t)))
     return ['전체', ...Array.from(set)]
-  }, [records])
+  }, [visibleRecords])
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return records.filter((rec) => {
+    return visibleRecords.filter((rec) => {
+      const recIsPublic = rec.isPublic !== false
+      const matchesVisibility =
+        !isAdmin ||
+        visibilityFilter === '전체' ||
+        (visibilityFilter === '공개' && recIsPublic) ||
+        (visibilityFilter === '비공개' && !recIsPublic)
       const matchesType =
         selectedType === '전체' || rec.recordType === selectedType
       const matchesTag =
@@ -110,9 +128,9 @@ export default function RelatedStudiesSection({
         (rec.keyFindings || '').toLowerCase().includes(q) ||
         (rec.author || '').toLowerCase().includes(q) ||
         (rec.tags || []).some((t) => t.toLowerCase().includes(q))
-      return matchesType && matchesTag && matchesQuery
+      return matchesVisibility && matchesType && matchesTag && matchesQuery
     })
-  }, [records, selectedType, selectedTag, searchQuery])
+  }, [visibleRecords, isAdmin, visibilityFilter, selectedType, selectedTag, searchQuery])
 
   const studyCount = records.filter((r) => r.recordType === '관련 연구 자료').length
   const meetingCount = records.filter((r) => r.recordType === '랩 미팅 기록').length
@@ -187,6 +205,7 @@ export default function RelatedStudiesSection({
     const ok = await onSaveRecord(
       {
         recordType: form.recordType,
+        isPublic: Boolean(form.isPublic),
         title: form.title.trim(),
         date: form.date || new Date().toISOString().slice(0, 10),
         author: form.author.trim() || '연구실 구성원',
@@ -459,6 +478,30 @@ export default function RelatedStudiesSection({
                 </button>
               )
             })}
+
+            {isAdmin && (
+              <div className="ml-1 flex items-center gap-1 rounded-full border border-[#EAE0E1] bg-[#FCF9F9] p-0.5">
+                {['전체', '공개', '비공개'].map((vis) => {
+                  const active = visibilityFilter === vis
+                  return (
+                    <button
+                      key={vis}
+                      type="button"
+                      onClick={() => setVisibilityFilter(vis)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        active
+                          ? 'bg-[#4A1822] text-white'
+                          : 'text-[#6C5E61] hover:text-[#8B1E2D]'
+                      }`}
+                    >
+                      {vis === '공개' && <Globe className="h-3 w-3" />}
+                      {vis === '비공개' && <Lock className="h-3 w-3" />}
+                      <span>{vis === '전체' ? '공개여부 전체' : vis}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="relative w-full md:w-72">
@@ -521,7 +564,7 @@ export default function RelatedStudiesSection({
             </div>
           ))}
         </div>
-      ) : records.length === 0 ? (
+      ) : visibleRecords.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#D8C5C8] bg-white/90 px-6 py-16 text-center">
           <FlaskConical className="mx-auto h-9 w-9 text-[#A38A8F]" />
           <p className="mt-3 text-base font-semibold text-[#2C2426]">
@@ -565,27 +608,61 @@ export default function RelatedStudiesSection({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {filteredRecords.map((rec) => {
             const isMeeting = rec.recordType === '랩 미팅 기록'
+            const recIsPublic = rec.isPublic !== false
             return (
               <article
                 key={rec.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#EAE1DF] bg-white p-6 shadow-[0_1px_3px_rgba(139,30,45,0.03)] transition hover:border-[#D7B9BE] hover:shadow-[0_10px_22px_rgba(139,30,45,0.07)]"
+                className={`flex flex-col justify-between rounded-2xl border p-6 shadow-[0_1px_3px_rgba(139,30,45,0.03)] transition hover:border-[#D7B9BE] hover:shadow-[0_10px_22px_rgba(139,30,45,0.07)] ${
+                  !recIsPublic
+                    ? 'border-dashed border-[#D8B9BF] bg-[#FFFDFD]'
+                    : 'border-[#EAE1DF] bg-white'
+                }`}
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                        isMeeting
-                          ? 'bg-[#4A1822] text-white'
-                          : 'bg-[#FDF2F4] text-[#8B1E2D]'
-                      }`}
-                    >
-                      {isMeeting ? (
-                        <MessageSquareText className="h-3.5 w-3.5" />
-                      ) : (
-                        <BookOpen className="h-3.5 w-3.5" />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                          isMeeting
+                            ? 'bg-[#4A1822] text-white'
+                            : 'bg-[#FDF2F4] text-[#8B1E2D]'
+                        }`}
+                      >
+                        {isMeeting ? (
+                          <MessageSquareText className="h-3.5 w-3.5" />
+                        ) : (
+                          <BookOpen className="h-3.5 w-3.5" />
+                        )}
+                        {rec.recordType}
+                      </span>
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onToggleRecordVisibility(rec, !recIsPublic)
+                          }
+                          title="클릭하여 공개/비공개 전환"
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                            recIsPublic
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'border-[#DFC2C7] bg-[#F7ECEE] text-[#7A2735] hover:bg-[#EFE0E3]'
+                          }`}
+                        >
+                          {recIsPublic ? (
+                            <>
+                              <Globe className="h-3 w-3" />
+                              <span>공개</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="h-3 w-3" />
+                              <span>비공개</span>
+                            </>
+                          )}
+                        </button>
                       )}
-                      {rec.recordType}
-                    </span>
+                    </div>
 
                     <div className="flex items-center gap-3 text-xs text-[#6B7280]">
                       <span className="inline-flex items-center gap-1">
@@ -743,6 +820,50 @@ export default function RelatedStudiesSection({
                     placeholder="이소희 교수 · 김민지"
                     className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3 py-2.5 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
                   />
+                </div>
+              </div>
+
+              {/* Public / Private Visibility Selector */}
+              <div className="rounded-xl border border-[#F0DFE2] bg-[#FCF7F8] p-3.5">
+                <label className="mb-2 block text-xs font-semibold text-[#374151]">
+                  공개 범위 설정
+                </label>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, isPublic: true })}
+                    className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                      form.isPublic
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                        : 'border-[#E2D4D6] bg-white text-[#5A4E51] hover:bg-[#FAF7F6]'
+                    }`}
+                  >
+                    <Globe className="h-4 w-4 shrink-0" />
+                    <div>
+                      <p>공개 (전체 열람)</p>
+                      <p className="text-[11px] font-normal opacity-80">
+                        사이트 방문자 누구나 열람 가능
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, isPublic: false })}
+                    className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                      !form.isPublic
+                        ? 'border-[#8B1E2D] bg-[#FDF2F4] text-[#8B1E2D]'
+                        : 'border-[#E2D4D6] bg-white text-[#5A4E51] hover:bg-[#FAF7F6]'
+                    }`}
+                  >
+                    <Lock className="h-4 w-4 shrink-0" />
+                    <div>
+                      <p>비공개 (관리자 전용)</p>
+                      <p className="text-[11px] font-normal opacity-80">
+                        관리자 로그인 시에만 표시됨
+                      </p>
+                    </div>
+                  </button>
                 </div>
               </div>
 

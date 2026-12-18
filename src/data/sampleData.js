@@ -55,6 +55,7 @@ export const INITIAL_RELATED_STUDIES = [
   {
     id: 'rel-1',
     recordType: '관련 연구 자료',
+    isPublic: true,
     title: 'EU 에코디자인 규정(ESPR)과 디지털 제품 여권(DPP) 섬유 소재 대응 동향',
     date: '2026-12-10',
     author: '정서연 석사과정',
@@ -68,6 +69,7 @@ export const INITIAL_RELATED_STUDIES = [
   {
     id: 'rel-2',
     recordType: '랩 미팅 기록',
+    isPublic: false,
     title: '12월 2주차 정기 랩 미팅: 키토산 전처리 천연염색 견뢰도 개선 토론',
     date: '2026-12-12',
     author: '이소희 교수 · 연구실 전원',
@@ -81,6 +83,7 @@ export const INITIAL_RELATED_STUDIES = [
   {
     id: 'rel-3',
     recordType: '관련 연구 자료',
+    isPublic: true,
     title: '전도성 원사 자수형 웨어러블 센서의 세탁 내구성 및 신호 안정성 리뷰',
     date: '2026-12-04',
     author: '한도윤 박사과정',
@@ -94,6 +97,7 @@ export const INITIAL_RELATED_STUDIES = [
   {
     id: 'rel-4',
     recordType: '랩 미팅 기록',
+    isPublic: false,
     title: '12월 1주차 산학 미팅: 3D 가상착의 드레이프 오차 및 리사이클 원사 적용 논의',
     date: '2026-12-01',
     author: '이소희 교수 · 박준영 · 최유진',
@@ -426,9 +430,78 @@ export const INITIAL_COURSES = [
 
 export const PROJECT_STATUSES = ['진행 중', '완료', '기획 중']
 export const RELATED_RECORD_TYPES = ['관련 연구 자료', '랩 미팅 기록']
-export const OUTCOME_TYPES = ['출판논문', '연구과제', '수상성과', '교육성과', '전시성과', '연구성과']
+export const PRESENTATION_SCOPES = ['국제 학술대회', '국내 학술대회']
+export const PRESENTATION_FORMATS = ['구두발표', '포스터발표', '초청강연']
+export const OUTCOME_TYPES = ['출판논문', '학술발표', '연구과제', '수상성과', '교육성과', '전시성과', '연구성과']
 export const IDEA_CATEGORIES = ['세미나 주제', '학회 발표 초고', '교육 콘텐츠']
 export const IDEA_STATUSES = ['아이디어', '초고 작성 중', '검토 완료']
+
+export const INITIAL_PRESENTATIONS = [
+  {
+    id: 'pres-1',
+    scope: '국제 학술대회',
+    format: '구두발표',
+    title:
+      'Fluorine-Free Graphene Oxide Hybrid Coatings for Durable Breathable Outdoor Sportswear',
+    conference: 'ITAA Annual Conference (International Textile and Apparel Association)',
+    date: '2026-11-14',
+    location: 'Long Beach, CA, USA',
+    presenters: '박준영 박사과정, 이소희 교수*',
+    award: 'Best Paper Nominee',
+    summary:
+      '과불화화합물(PFAS)을 배제한 친환경 그래핀 옥사이드 복합 코팅의 30회 반복 세탁 후 초발수성 및 투습도 유지 메커니즘을 구두 발표했습니다.',
+    tags: ['비불소발수', '기능성섬유', 'ITAA'],
+    linkUrl: 'https://drive.google.com/drive/folders/sample-itaa-2026',
+  },
+  {
+    id: 'pres-2',
+    scope: '국내 학술대회',
+    format: '구두발표',
+    title:
+      '키토산 전처리와 쪽·황백 복합염색을 적용한 친환경 항균 면직물의 세탁·일광 견뢰도 최적화',
+    conference: '2026 한국의류학회 춘계학술대회',
+    date: '2026-04-18',
+    location: '서울대학교 글로벌공학교육센터',
+    presenters: '김민지 석사과정, 이소희 교수*',
+    award: '우수 구두발표상',
+    summary:
+      '합성 매염제를 사용하지 않고 항균성과 색채 재현성을 동시에 확보한 천연염색 표준 공정 결과를 발표하고 산학 전문가 피드백을 수렴했습니다.',
+    tags: ['천연염색', '항균섬유', '한국의류학회'],
+    linkUrl: 'https://drive.google.com/drive/folders/sample-ksct-2026',
+  },
+  {
+    id: 'pres-3',
+    scope: '국제 학술대회',
+    format: '포스터발표',
+    title:
+      'Quantitative Calibration of 3D Virtual Drape Parameters for Recycled Polyester Blended Fabrics',
+    conference: 'The Textile Institute World Conference (TIWC)',
+    date: '2025-10-09',
+    location: 'Manchester, UK',
+    presenters: '최유진 학부연구생, 김민지 석사과정, 이소희 교수*',
+    award: '',
+    summary:
+      '리사이클 폴리에스터 혼방 원단의 KES-FB 역학 물성과 3D 가상착의 시뮬레이션 간의 드레이프 오차 보정식을 포스터로 발표했습니다.',
+    tags: ['3D가상착의', '리사이클원사', 'TIWC'],
+    linkUrl: 'https://drive.google.com/drive/folders/sample-tiwc-2025',
+  },
+  {
+    id: 'pres-4',
+    scope: '국내 학술대회',
+    format: '포스터발표',
+    title:
+      '전도성 원사 자수형 근전도 센서를 적용한 스포츠 컴프레션 웨어 프로토타입 설계',
+    conference: '2025 한국복식학회 추계학술대회',
+    date: '2025-11-01',
+    location: '연세대학교 백양누리',
+    presenters: '한도윤 박사과정, 오하린 학부연구생, 이소희 교수*',
+    award: '우수 포스터발표상',
+    summary:
+      '은 도금 전도성 실을 신축성 스포츠웨어에 직접 자수해 동작 중 근피로도 신호를 안정적으로 수집하는 웨어러블 의복 구조를 발표했습니다.',
+    tags: ['스마트의류', '웨어러블', '한국복식학회'],
+    linkUrl: 'https://drive.google.com/drive/folders/sample-ksc-2025',
+  },
+]
 
 export const INITIAL_CONTENT_IDEAS = [
   {

@@ -2,6 +2,7 @@ import {
   Briefcase,
   FlaskConical,
   FileText,
+  Presentation,
   GraduationCap,
   Lightbulb,
   LogIn,
@@ -42,6 +43,12 @@ export default function Header({
       label: '출판 논문',
       icon: FileText,
       count: counts.publications,
+    },
+    {
+      id: 'presentations',
+      label: '학술발표',
+      icon: Presentation,
+      count: counts.presentations,
     },
     {
       id: 'courses',

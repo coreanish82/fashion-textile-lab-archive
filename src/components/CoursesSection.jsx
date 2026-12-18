@@ -18,6 +18,7 @@ import { OUTCOME_TYPES } from '../data/sampleData'
 
 const OUTCOME_BADGE = {
   출판논문: 'bg-[#FDF2F4] text-[#8B1E2D] border-[#F0CCD2]',
+  학술발표: 'bg-[#FFF3F0] text-[#9E3520] border-[#F2CFC7]',
   연구과제: 'bg-[#4A1822] text-white border-[#4A1822]',
   수상성과: 'bg-[#FBF5EC] text-[#7A542E] border-[#ECDAC2]',
   교육성과: 'bg-[#ECF5F0] text-[#1F5E43] border-[#CBE5D7]',
@@ -274,6 +275,14 @@ export default function CoursesSection({
                     <button
                       type="button"
                       onClick={() => onNavigateTab('publications')}
+                      className="text-left leading-snug text-[#3B2E31] hover:text-[#8B1E2D] hover:underline cursor-pointer"
+                    >
+                      {out.title}
+                    </button>
+                  ) : out.type === '학술발표' ? (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab('presentations')}
                       className="text-left leading-snug text-[#3B2E31] hover:text-[#8B1E2D] hover:underline cursor-pointer"
                     >
                       {out.title}

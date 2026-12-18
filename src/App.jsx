@@ -29,6 +29,7 @@ import Header from './components/Header'
 import ProjectsSection from './components/ProjectsSection'
 import RelatedStudiesSection from './components/RelatedStudiesSection'
 import PublicationsSection from './components/PublicationsSection'
+import PresentationsSection from './components/PresentationsSection'
 import CoursesSection from './components/CoursesSection'
 import ContentIdeasSection from './components/ContentIdeasSection'
 import AiSettingsModal from './components/AiSettingsModal'
@@ -37,6 +38,7 @@ import {
   INITIAL_PROJECTS,
   INITIAL_RELATED_STUDIES,
   INITIAL_PUBLICATIONS,
+  INITIAL_PRESENTATIONS,
   INITIAL_COURSES,
   INITIAL_CONTENT_IDEAS,
 } from './data/sampleData'
@@ -57,6 +59,7 @@ export default function App() {
   const [relatedStudies, setRelatedStudies] = useState([])
   const [aiInsights, setAiInsights] = useState([])
   const [publications, setPublications] = useState([])
+  const [presentations, setPresentations] = useState([])
   const [courses, setCourses] = useState([])
   const [contentIdeas, setContentIdeas] = useState([])
   const [legacyResearchItems, setLegacyResearchItems] = useState([])
@@ -65,6 +68,7 @@ export default function App() {
     projects: true,
     related: true,
     publications: true,
+    presentations: true,
     courses: true,
     ideas: true,
   })
@@ -162,6 +166,18 @@ export default function App() {
       },
     )
 
+    const unsubPres = onSnapshot(
+      query(collection(db, 'presentations'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setPresentations(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadingMap((prev) => ({ ...prev, presentations: false }))
+      },
+      (err) => {
+        handleSnapError('presentations', err)
+        setLoadingMap((prev) => ({ ...prev, presentations: false }))
+      },
+    )
+
     const unsubCourses = onSnapshot(
       query(collection(db, 'courses'), orderBy('createdAt', 'asc')),
       (snap) => {
@@ -200,6 +216,7 @@ export default function App() {
       unsubRelated()
       unsubInsights()
       unsubPubs()
+      unsubPres()
       unsubCourses()
       unsubIdeas()
       unsubLegacy()
@@ -236,6 +253,15 @@ export default function App() {
         tags: pub.keywords || [],
       }),
     )
+    presentations.forEach((pres) =>
+      list.push({
+        refKey: `pres:${pres.id}`,
+        sourceLabel: '학술발표',
+        title: pres.title,
+        summary: pres.summary || pres.conference,
+        tags: pres.tags || [],
+      }),
+    )
     legacyResearchItems.forEach((item) =>
       list.push({
         refKey: `archive:${item.id}`,
@@ -246,7 +272,7 @@ export default function App() {
       }),
     )
     return list
-  }, [projects, relatedStudies, publications, legacyResearchItems])
+  }, [projects, relatedStudies, publications, presentations, legacyResearchItems])
 
   // Google Auth handlers
   const handleGoogleLogin = async () => {
@@ -334,6 +360,26 @@ export default function App() {
     }
   }
 
+  // Related study quick public/private toggle (Admin Only)
+  const handleToggleRelatedVisibility = async (rec, nextIsPublic) => {
+    if (!isAdmin) return
+    try {
+      await updateDoc(doc(db, 'related_studies', rec.id), {
+        isPublic: nextIsPublic,
+        updatedAt: serverTimestamp(),
+      })
+      showToast(
+        nextIsPublic
+          ? '해당 기록을 [공개]로 전환했습니다.'
+          : '해당 기록을 [비공개 (관리자 전용)]으로 전환했습니다.',
+        'info',
+      )
+    } catch (err) {
+      console.error('Toggle visibility error:', err)
+      showToast('공개 설정 변경 중 오류가 발생했습니다.', 'error')
+    }
+  }
+
   // Generic Delete confirm handler
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !isAdmin) return
@@ -405,6 +451,16 @@ export default function App() {
           })
         }
       }
+      if (presentations.length === 0) {
+        for (const item of [...INITIAL_PRESENTATIONS].reverse()) {
+          const { id: _ignore, ...rest } = item
+          await addDoc(collection(db, 'presentations'), {
+            ...rest,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        }
+      }
       if (courses.length === 0) {
         for (const item of INITIAL_COURSES) {
           const { id: _ignore, ...rest } = item
@@ -434,10 +490,15 @@ export default function App() {
     }
   }
 
+  const visibleRelatedCount = isAdmin
+    ? relatedStudies.length
+    : relatedStudies.filter((r) => r.isPublic !== false).length
+
   const allLoaded =
     !loadingMap.projects &&
     !loadingMap.related &&
     !loadingMap.publications &&
+    !loadingMap.presentations &&
     !loadingMap.courses &&
     !loadingMap.ideas
   const anyEmpty =
@@ -445,6 +506,7 @@ export default function App() {
     (projects.length === 0 ||
       relatedStudies.length === 0 ||
       publications.length === 0 ||
+      presentations.length === 0 ||
       courses.length === 0 ||
       contentIdeas.length === 0)
 
@@ -455,8 +517,9 @@ export default function App() {
         onTabChange={setActiveTab}
         counts={{
           projects: projects.length,
-          related: relatedStudies.length,
+          related: visibleRelatedCount,
           publications: publications.length,
+          presentations: presentations.length,
           courses: courses.length,
           ideas: contentIdeas.length,
         }}
@@ -543,6 +606,7 @@ export default function App() {
             onSaveRecord={(payload, docId) =>
               saveToCollection('related_studies', payload, docId, '관련연구·미팅')
             }
+            onToggleRecordVisibility={handleToggleRelatedVisibility}
             onDeleteRecordRequest={(item) =>
               setDeleteTarget({
                 collectionName: 'related_studies',
@@ -597,6 +661,35 @@ export default function App() {
               seedCollection('publications', INITIAL_PUBLICATIONS, '출판 논문 3편', true)
             }
             onNotify={showToast}
+          />
+        )}
+
+        {activeTab === 'presentations' && (
+          <PresentationsSection
+            presentations={presentations}
+            loading={loadingMap.presentations}
+            isAdmin={isAdmin}
+            isSaving={isSaving}
+            isSeeding={isSeeding}
+            onSavePresentation={(payload, docId) =>
+              saveToCollection('presentations', payload, docId, '학술발표')
+            }
+            onDeleteRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'presentations',
+                id: item.id,
+                title: item.title,
+                label: '학술발표',
+              })
+            }
+            onSeedPresentations={() =>
+              seedCollection(
+                'presentations',
+                INITIAL_PRESENTATIONS,
+                '학술발표 4건',
+                true,
+              )
+            }
           />
         )}
 
