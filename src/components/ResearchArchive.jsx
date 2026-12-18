@@ -10,13 +10,19 @@ import {
   User,
   Calendar,
   BookMarked,
+  Database,
+  Loader2,
 } from 'lucide-react'
 
 export default function ResearchArchive({
   items,
+  loading,
+  isAdmin,
   onAddClick,
   onEditClick,
   onDeleteClick,
+  onSeedSampleData,
+  isSeeding,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState('전체')
@@ -24,7 +30,7 @@ export default function ResearchArchive({
   const allTags = useMemo(() => {
     const tagSet = new Set()
     items.forEach((item) => {
-      item.tags.forEach((tag) => tagSet.add(tag))
+      ;(item.tags || []).forEach((tag) => tagSet.add(tag))
     })
     return ['전체', ...Array.from(tagSet)]
   }, [items])
@@ -32,15 +38,15 @@ export default function ResearchArchive({
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return items.filter((item) => {
-      const matchesTag =
-        selectedTag === '전체' || item.tags.includes(selectedTag)
+      const tags = item.tags || []
+      const matchesTag = selectedTag === '전체' || tags.includes(selectedTag)
       const matchesQuery =
         !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.summary.toLowerCase().includes(q) ||
-        item.researchers.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.tags.some((t) => t.toLowerCase().includes(q))
+        (item.title || '').toLowerCase().includes(q) ||
+        (item.summary || '').toLowerCase().includes(q) ||
+        (item.researchers || '').toLowerCase().includes(q) ||
+        (item.category || '').toLowerCase().includes(q) ||
+        tags.some((t) => t.toLowerCase().includes(q))
       return matchesTag && matchesQuery
     })
   }, [items, searchQuery, selectedTag])
@@ -66,14 +72,16 @@ export default function ResearchArchive({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onAddClick}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1B2A4A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          <span>새 연구 등록</span>
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={onAddClick}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1B2A4A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>새 연구 등록</span>
+          </button>
+        )}
       </div>
 
       {/* Search & Tag Filter Bar */}
@@ -126,11 +134,13 @@ export default function ResearchArchive({
         {(selectedTag !== '전체' || searchQuery.trim()) && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-3 text-xs text-[#5A6270]">
             <div>
-              검색 결과 <strong className="text-[#1B2A4A]">{filteredItems.length}건</strong>
+              검색 결과{' '}
+              <strong className="text-[#1B2A4A]">{filteredItems.length}건</strong>
               {selectedTag !== '전체' && (
                 <span>
                   {' '}
-                  · 선택된 태그 <strong className="text-[#1B2A4A]">#{selectedTag}</strong>
+                  · 선택된 태그{' '}
+                  <strong className="text-[#1B2A4A]">#{selectedTag}</strong>
                 </span>
               )}
             </div>
@@ -148,8 +158,65 @@ export default function ResearchArchive({
         )}
       </div>
 
-      {/* Research Cards Grid */}
-      {filteredItems.length === 0 ? (
+      {/* Loading / Empty / Research Cards Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {[1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              className="animate-pulse rounded-2xl border border-[#E5E1D8] bg-white p-6"
+            >
+              <div className="h-5 w-24 rounded bg-[#EFECE6]" />
+              <div className="mt-4 h-6 w-3/4 rounded bg-[#EFECE6]" />
+              <div className="mt-3 space-y-2">
+                <div className="h-4 w-full rounded bg-[#F5F3EE]" />
+                <div className="h-4 w-5/6 rounded bg-[#F5F3EE]" />
+              </div>
+              <div className="mt-5 flex gap-2">
+                <div className="h-6 w-16 rounded-full bg-[#EFECE6]" />
+                <div className="h-6 w-20 rounded-full bg-[#EFECE6]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#D5D0C5] bg-white/90 px-6 py-16 text-center">
+          <Database className="mx-auto h-9 w-9 text-[#8A919E]" />
+          <p className="mt-3 text-base font-semibold text-[#2C3038]">
+            아직 등록된 연구 자료가 없습니다.
+          </p>
+          <p className="mt-1.5 text-sm text-[#6B7280]">
+            {isAdmin
+              ? '새 연구 자료를 직접 등록하거나, 의류학과 샘플 데이터 5건을 한 번에 채워 넣을 수 있습니다.'
+              : '관리자가 연구 자료를 등록하면 이곳에 실시간으로 공개됩니다.'}
+          </p>
+          {isAdmin && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onAddClick}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B2A4A] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#13203A] cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>첫 연구 자료 등록</span>
+              </button>
+              <button
+                type="button"
+                disabled={isSeeding}
+                onClick={onSeedSampleData}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DAD5CB] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-[#1B2A4A] transition hover:bg-[#EFECE6] disabled:opacity-60 cursor-pointer"
+              >
+                {isSeeding ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Database className="h-4 w-4" />
+                )}
+                <span>의류학과 샘플 5건 채우기</span>
+              </button>
+            </div>
+          )}
+        </div>
+      ) : filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#D5D0C5] bg-white/80 px-6 py-16 text-center">
           <p className="text-base font-semibold text-[#2C3038]">
             조건에 맞는 연구 자료가 없습니다.
@@ -203,7 +270,7 @@ export default function ResearchArchive({
 
                 {/* Clickable Tags */}
                 <div className="mt-4 flex flex-wrap gap-1.5">
-                  {item.tags.map((tag) => {
+                  {(item.tags || []).map((tag) => {
                     const isSelected = selectedTag === tag
                     return (
                       <button
@@ -224,7 +291,7 @@ export default function ResearchArchive({
                 </div>
               </div>
 
-              {/* Card Footer: External link & Actions */}
+              {/* Card Footer: External link & Admin Actions */}
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EDE6] pt-4">
                 {item.linkUrl ? (
                   <a
@@ -237,27 +304,31 @@ export default function ResearchArchive({
                     <span>{item.linkLabel || '외부 논문·파일 열기'}</span>
                   </a>
                 ) : (
-                  <span className="text-xs text-[#9AA0AC]">연결된 외부 파일 없음</span>
+                  <span className="text-xs text-[#9AA0AC]">
+                    연결된 외부 파일 없음
+                  </span>
                 )}
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onEditClick(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#525A68] transition hover:border-[#E2DDD4] hover:bg-[#FAF9F6] hover:text-[#1B2A4A] cursor-pointer"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    <span>수정</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteClick(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#6B7280] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>삭제</span>
-                  </button>
-                </div>
+                {isAdmin && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onEditClick(item)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#525A68] transition hover:border-[#E2DDD4] hover:bg-[#FAF9F6] hover:text-[#1B2A4A] cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>수정</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteClick(item)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#6B7280] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>삭제</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </article>
           ))}

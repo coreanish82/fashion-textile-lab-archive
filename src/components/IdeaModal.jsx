@@ -14,6 +14,7 @@ const EMPTY_FORM = {
 export default function IdeaModal({
   isOpen,
   initialData,
+  isSaving = false,
   onSave,
   onClose,
   onAiBadgeClick,
@@ -211,9 +212,14 @@ export default function IdeaModal({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] cursor-pointer"
+              disabled={isSaving}
+              className="rounded-xl bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] disabled:opacity-60 cursor-pointer"
             >
-              {initialData ? '수정 내용 저장' : '아이디어 저장'}
+              {isSaving
+                ? '저장 중...'
+                : initialData
+                  ? '수정 내용 저장'
+                  : '아이디어 저장'}
             </button>
           </div>
         </form>

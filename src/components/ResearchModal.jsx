@@ -13,7 +13,13 @@ const EMPTY_FORM = {
   linkLabel: 'Google Drive 논문·자료 열기',
 }
 
-export default function ResearchModal({ isOpen, initialData, onSave, onClose }) {
+export default function ResearchModal({
+  isOpen,
+  initialData,
+  isSaving = false,
+  onSave,
+  onClose,
+}) {
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
 
@@ -236,9 +242,14 @@ export default function ResearchModal({ isOpen, initialData, onSave, onClose }) 
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] cursor-pointer"
+              disabled={isSaving}
+              className="rounded-xl bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] disabled:opacity-60 cursor-pointer"
             >
-              {initialData ? '수정 내용 저장' : '연구 자료 등록'}
+              {isSaving
+                ? '저장 중...'
+                : initialData
+                  ? '수정 내용 저장'
+                  : '연구 자료 등록'}
             </button>
           </div>
         </form>
