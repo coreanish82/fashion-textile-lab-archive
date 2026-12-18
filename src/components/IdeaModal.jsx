@@ -68,14 +68,14 @@ export default function IdeaModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B2A4A]/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2D1217]/40 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5E1D8] bg-white shadow-xl">
-        <div className="sticky top-0 flex items-center justify-between border-b border-[#ECE9E2] bg-white px-6 py-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#EAE1DF] bg-white shadow-xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-[#F2E9E8] bg-white px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-[#1B2A4A]">
+            <h2 className="text-lg font-bold text-[#8B1E2D]">
               {initialData ? '콘텐츠 아이디어·초고 수정' : '새 콘텐츠 아이디어·초고 작성'}
             </h2>
             <p className="text-xs text-[#6B7280]">
@@ -108,7 +108,7 @@ export default function IdeaModal({
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="예: 2026 추계학술대회 발표 초고 - 스마트 텍스타일 동향"
-              className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white focus:ring-2 focus:ring-[#1B2A4A]/10"
+              className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white focus:ring-2 focus:ring-[#8B1E2D]/10"
             />
           </div>
 
@@ -120,7 +120,7 @@ export default function IdeaModal({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               >
                 {IDEA_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -137,7 +137,7 @@ export default function IdeaModal({
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               >
                 {IDEA_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -158,7 +158,7 @@ export default function IdeaModal({
                 value={form.author}
                 onChange={(e) => setForm({ ...form, author: e.target.value })}
                 placeholder="예: 이소희 교수, 김민지"
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               />
             </div>
 
@@ -171,7 +171,7 @@ export default function IdeaModal({
                 value={form.target}
                 onChange={(e) => setForm({ ...form, target: e.target.value })}
                 placeholder="예: 1월 랩 세미나, 한국복식학회 발표"
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               />
             </div>
           </div>
@@ -184,7 +184,7 @@ export default function IdeaModal({
               <button
                 type="button"
                 onClick={onAiBadgeClick}
-                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#1B2A4A]/35 bg-[#F2F4F8] px-3 py-1 text-[11px] font-semibold text-[#1B2A4A] transition hover:bg-[#E7ECF5] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#8B1E2D]/35 bg-[#FDF5F6] px-3 py-1 text-[11px] font-semibold text-[#8B1E2D] transition hover:bg-[#F9E6E9] cursor-pointer"
               >
                 <Sparkles className="h-3 w-3" />
                 <span>AI 초고 생성 - 3단계 예정</span>
@@ -195,7 +195,7 @@ export default function IdeaModal({
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               placeholder="세미나 핵심 논점, 발표 목차, 수업 자료 구성안 등을 자유롭게 작성해 보세요."
-              className="w-full resize-y rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-3 text-sm leading-relaxed text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white focus:ring-2 focus:ring-[#1B2A4A]/10"
+              className="w-full resize-y rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-3 text-sm leading-relaxed text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white focus:ring-2 focus:ring-[#8B1E2D]/10"
             />
             <p className="mt-1 text-right text-[11px] text-[#8A919E]">
               {form.content.length}자 작성됨
@@ -213,7 +213,7 @@ export default function IdeaModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-xl bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] disabled:opacity-60 cursor-pointer"
+              className="rounded-xl bg-[#8B1E2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6E1622] disabled:opacity-60 cursor-pointer"
             >
               {isSaving
                 ? '저장 중...'

@@ -81,14 +81,14 @@ export default function ResearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B2A4A]/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2D1217]/40 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5E1D8] bg-white shadow-xl">
-        <div className="sticky top-0 flex items-center justify-between border-b border-[#ECE9E2] bg-white px-6 py-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#EAE1DF] bg-white shadow-xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-[#F2E9E8] bg-white px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-[#1B2A4A]">
+            <h2 className="text-lg font-bold text-[#8B1E2D]">
               {initialData ? '연구 자료 수정' : '새 연구 자료 등록'}
             </h2>
             <p className="text-xs text-[#6B7280]">
@@ -121,7 +121,7 @@ export default function ResearchModal({
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="예: 천연 염료 기반 친환경 항균 직물 물성 연구"
-              className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white focus:ring-2 focus:ring-[#1B2A4A]/10"
+              className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white focus:ring-2 focus:ring-[#8B1E2D]/10"
             />
           </div>
 
@@ -133,7 +133,7 @@ export default function ResearchModal({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               >
                 {RESEARCH_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -152,7 +152,7 @@ export default function ResearchModal({
                 value={form.year}
                 onChange={(e) => setForm({ ...form, year: e.target.value })}
                 placeholder="2026"
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               />
             </div>
 
@@ -165,7 +165,7 @@ export default function ResearchModal({
                 value={form.researchers}
                 onChange={(e) => setForm({ ...form, researchers: e.target.value })}
                 placeholder="예: 이소희 교수, 홍길동"
-                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+                className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
               />
             </div>
           </div>
@@ -179,7 +179,7 @@ export default function ResearchModal({
               value={form.summary}
               onChange={(e) => setForm({ ...form, summary: e.target.value })}
               placeholder="연구 배경, 실험 방법, 주요 결과를 2~4문장으로 정리해 주세요."
-              className="w-full resize-y rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm leading-relaxed text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white focus:ring-2 focus:ring-[#1B2A4A]/10"
+              className="w-full resize-y rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm leading-relaxed text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white focus:ring-2 focus:ring-[#8B1E2D]/10"
             />
           </div>
 
@@ -193,14 +193,14 @@ export default function ResearchModal({
               value={form.tagsInput}
               onChange={(e) => setForm({ ...form, tagsInput: e.target.value })}
               placeholder="예: 천연염색, 기능성섬유, 지속가능패션"
-              className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A] focus:bg-white"
+              className="w-full rounded-xl border border-[#DAD5CB] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D] focus:bg-white"
             />
             {parsedTags.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {parsedTags.map((tag, idx) => (
                   <span
                     key={`${tag}-${idx}`}
-                    className="rounded-full bg-[#EFECE6] px-2.5 py-0.5 text-xs font-medium text-[#2C3649]"
+                    className="rounded-full bg-[#FDF2F4] px-2.5 py-0.5 text-xs font-medium text-[#8B1E2D]"
                   >
                     #{tag}
                   </span>
@@ -209,8 +209,8 @@ export default function ResearchModal({
             )}
           </div>
 
-          <div className="rounded-xl border border-[#ECE9E2] bg-[#FAF9F6] p-4">
-            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#1B2A4A]">
+          <div className="rounded-xl border border-[#F0E2E4] bg-[#FCF7F8] p-4">
+            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#8B1E2D]">
               <Link2 className="h-3.5 w-3.5" />
               <span>외부 논문 / 파일 링크 (Google Drive, 학술지 DOI 등)</span>
             </div>
@@ -220,14 +220,14 @@ export default function ResearchModal({
                 value={form.linkUrl}
                 onChange={(e) => setForm({ ...form, linkUrl: e.target.value })}
                 placeholder="https://drive.google.com/..."
-                className="w-full rounded-lg border border-[#DAD5CB] bg-white px-3 py-2 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A]"
+                className="w-full rounded-lg border border-[#DAD5CB] bg-white px-3 py-2 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D]"
               />
               <input
                 type="text"
                 value={form.linkLabel}
                 onChange={(e) => setForm({ ...form, linkLabel: e.target.value })}
                 placeholder="링크 표시 이름 (예: Google Drive 원문 PDF)"
-                className="w-full rounded-lg border border-[#DAD5CB] bg-white px-3 py-2 text-sm text-[#1F242D] outline-none transition focus:border-[#1B2A4A]"
+                className="w-full rounded-lg border border-[#DAD5CB] bg-white px-3 py-2 text-sm text-[#1F242D] outline-none transition focus:border-[#8B1E2D]"
               />
             </div>
           </div>
@@ -243,7 +243,7 @@ export default function ResearchModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-xl bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#13203A] disabled:opacity-60 cursor-pointer"
+              className="rounded-xl bg-[#8B1E2D] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6E1622] disabled:opacity-60 cursor-pointer"
             >
               {isSaving
                 ? '저장 중...'

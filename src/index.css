@@ -3,7 +3,7 @@
 @layer base {
   body {
     font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #f7f6f2;
+    background-color: #faf7f6;
     color: #1f242d;
   }
 
@@ -18,12 +18,12 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1efe9;
+  background: #f3ecea;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbc6bc;
+  background: #d4c3c5;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9e988c;
+  background: #a8878c;
 }

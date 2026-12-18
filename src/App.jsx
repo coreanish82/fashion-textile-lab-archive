@@ -339,7 +339,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F6F2] text-[#1F242D]">
+    <div className="flex min-h-screen flex-col bg-[#FAF7F6] text-[#1F242D]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -410,7 +410,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#E5E1D8] bg-white/70 py-5">
+      <footer className="border-t border-[#EAE1DF] bg-white/75 py-5">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-[#6B7280] sm:flex-row sm:px-6 lg:px-8">
           <p className="font-medium text-[#3B4250]">
             Fashion &amp; Textile Lab Archive · 의류학과 연구실 아카이브
@@ -476,16 +476,16 @@ export default function App() {
           role="status"
           className={`fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-lg ${
             toast.tone === 'error'
-              ? 'border-rose-400/30 bg-rose-700'
-              : 'border-[#1B2A4A]/15 bg-[#1B2A4A]'
+              ? 'border-red-400/40 bg-[#991B1B]'
+              : 'border-[#8B1E2D]/20 bg-[#8B1E2D]'
           }`}
         >
           {toast.tone === 'error' ? (
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-200" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-200" />
           ) : toast.tone === 'info' ? (
-            <Info className="h-4 w-4 shrink-0 text-sky-300" />
+            <Info className="h-4 w-4 shrink-0 text-rose-200" />
           ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-rose-100" />
           )}
           <span>{toast.message}</span>
         </div>
