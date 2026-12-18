@@ -1,5 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
-import { CheckCircle2, Info, AlertCircle } from 'lucide-react'
+import {
+  CheckCircle2,
+  Info,
+  AlertCircle,
+  Database,
+  Loader2,
+} from 'lucide-react'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import {
   collection,
@@ -13,43 +19,53 @@ import {
   serverTimestamp,
 } from 'firebase/firestore'
 import { auth, googleProvider, db, ADMIN_EMAIL } from './firebase'
+import { getSavedGeminiKey, saveGeminiKey } from './utils/aiService'
 import Header from './components/Header'
-import ResearchArchive from './components/ResearchArchive'
-import ResearchModal from './components/ResearchModal'
-import ContentStudio from './components/ContentStudio'
-import IdeaModal from './components/IdeaModal'
+import ProjectsSection from './components/ProjectsSection'
+import RelatedStudiesSection from './components/RelatedStudiesSection'
+import PublicationsSection from './components/PublicationsSection'
+import CoursesSection from './components/CoursesSection'
+import AiSettingsModal from './components/AiSettingsModal'
 import ConfirmModal from './components/ConfirmModal'
 import {
-  INITIAL_RESEARCH_ITEMS,
-  INITIAL_CONTENT_IDEAS,
+  INITIAL_PROJECTS,
+  INITIAL_RELATED_STUDIES,
+  INITIAL_PUBLICATIONS,
+  INITIAL_COURSES,
 } from './data/sampleData'
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('archive')
+  const [activeTab, setActiveTab] = useState('projects')
 
   // Auth state
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
 
-  // Firestore real-time state
-  const [researchItems, setResearchItems] = useState([])
-  const [contentIdeas, setContentIdeas] = useState([])
-  const [researchLoading, setResearchLoading] = useState(true)
-  const [ideasLoading, setIdeasLoading] = useState(true)
+  // Gemini API Key (browser local only, never in .env or GitHub)
+  const [geminiApiKey, setGeminiApiKey] = useState(() => getSavedGeminiKey())
+  const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false)
+
+  // Firestore real-time collections
+  const [projects, setProjects] = useState([])
+  const [relatedStudies, setRelatedStudies] = useState([])
+  const [aiInsights, setAiInsights] = useState([])
+  const [publications, setPublications] = useState([])
+  const [courses, setCourses] = useState([])
+
+  const [loadingMap, setLoadingMap] = useState({
+    projects: true,
+    related: true,
+    publications: true,
+    courses: true,
+  })
   const [firestoreError, setFirestoreError] = useState('')
 
-  // Modals & action states
-  const [isResearchModalOpen, setIsResearchModalOpen] = useState(false)
-  const [editingResearch, setEditingResearch] = useState(null)
-
-  const [isIdeaModalOpen, setIsIdeaModalOpen] = useState(false)
-  const [editingIdea, setEditingIdea] = useState(null)
-
-  const [deleteTarget, setDeleteTarget] = useState(null)
+  // Action states
   const [isSaving, setIsSaving] = useState(false)
   const [isSeeding, setIsSeeding] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
-  // Toast feedback state
+  // Toast feedback
   const [toast, setToast] = useState(null)
   const toastTimerRef = useRef(null)
 
@@ -62,7 +78,7 @@ export default function App() {
     setToast({ message, tone })
     toastTimerRef.current = setTimeout(() => {
       setToast(null)
-    }, 3600)
+    }, 3800)
   }
 
   useEffect(() => {
@@ -71,78 +87,99 @@ export default function App() {
     }
   }, [])
 
-  // Subscribe to Firebase Auth state
+  // Subscribe to Auth
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
       setAuthLoading(false)
     })
-    return () => unsubscribe()
+    return () => unsub()
   }, [])
 
-  // Subscribe to Firestore research_items (real-time)
+  // Subscribe to all Firestore collections in real time
   useEffect(() => {
-    const q = query(
-      collection(db, 'research_items'),
-      orderBy('createdAt', 'desc'),
-    )
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const docs = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }))
-        setResearchItems(docs)
-        setResearchLoading(false)
+    const handleSnapError = (label, err) => {
+      console.error(`Firestore ${label} error:`, err)
+      if (err.code === 'permission-denied') {
+        setFirestoreError(
+          'Firestore 읽기 권한이 차단되어 있습니다. Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭을 확인해 주세요.',
+        )
+      }
+    }
+
+    const unsubProjects = onSnapshot(
+      query(collection(db, 'research_projects'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setProjects(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadingMap((prev) => ({ ...prev, projects: false }))
         setFirestoreError('')
       },
-      (error) => {
-        console.error('Firestore research_items error:', error)
-        setResearchLoading(false)
-        if (error.code === 'permission-denied') {
-          setFirestoreError(
-            'Firestore 읽기 권한이 아직 열려 있지 않습니다. Firebase 콘솔의 Firestore Database → 규칙(Rules) 탭에 안내된 보안 규칙을 붙여넣고 게시해 주세요.',
-          )
-        } else {
-          setFirestoreError('연구 자료를 불러오는 중 오류가 발생했습니다.')
-        }
+      (err) => {
+        handleSnapError('research_projects', err)
+        setLoadingMap((prev) => ({ ...prev, projects: false }))
       },
     )
-    return () => unsubscribe()
+
+    const unsubRelated = onSnapshot(
+      query(collection(db, 'related_studies'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setRelatedStudies(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadingMap((prev) => ({ ...prev, related: false }))
+      },
+      (err) => {
+        handleSnapError('related_studies', err)
+        setLoadingMap((prev) => ({ ...prev, related: false }))
+      },
+    )
+
+    const unsubInsights = onSnapshot(
+      query(collection(db, 'ai_insights'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setAiInsights(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      },
+      (err) => handleSnapError('ai_insights', err),
+    )
+
+    const unsubPubs = onSnapshot(
+      query(collection(db, 'publications'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setPublications(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadingMap((prev) => ({ ...prev, publications: false }))
+      },
+      (err) => {
+        handleSnapError('publications', err)
+        setLoadingMap((prev) => ({ ...prev, publications: false }))
+      },
+    )
+
+    const unsubCourses = onSnapshot(
+      query(collection(db, 'courses'), orderBy('createdAt', 'asc')),
+      (snap) => {
+        setCourses(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadingMap((prev) => ({ ...prev, courses: false }))
+      },
+      (err) => {
+        handleSnapError('courses', err)
+        setLoadingMap((prev) => ({ ...prev, courses: false }))
+      },
+    )
+
+    return () => {
+      unsubProjects()
+      unsubRelated()
+      unsubInsights()
+      unsubPubs()
+      unsubCourses()
+    }
   }, [])
 
-  // Subscribe to Firestore content_ideas (real-time)
-  useEffect(() => {
-    const q = query(
-      collection(db, 'content_ideas'),
-      orderBy('createdAt', 'desc'),
-    )
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const docs = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }))
-        setContentIdeas(docs)
-        setIdeasLoading(false)
-      },
-      (error) => {
-        console.error('Firestore content_ideas error:', error)
-        setIdeasLoading(false)
-      },
-    )
-    return () => unsubscribe()
-  }, [])
-
-  // Google Sign-In
+  // Google Auth handlers
   const handleGoogleLogin = async () => {
     try {
       const result = await signInWithPopup(auth, googleProvider)
-      const signedInEmail = result.user?.email || ''
-      if (signedInEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        showToast('관리자 계정으로 로그인되었습니다. 작성·수정·삭제가 가능합니다.')
+      const email = result.user?.email || ''
+      if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        showToast('관리자 계정으로 로그인되었습니다. 모든 메뉴 편집이 가능합니다.')
       } else {
         showToast(
           '관리자 계정이 아니므로 열람 전용 모드로 이용하실 수 있습니다.',
@@ -150,206 +187,193 @@ export default function App() {
         )
       }
     } catch (error) {
-      console.error('Google sign-in error:', error)
-      if (error.code === 'auth/popup-closed-by-user') {
-        return
-      }
+      if (error.code === 'auth/popup-closed-by-user') return
       if (error.code === 'auth/unauthorized-domain') {
         showToast(
-          '승인되지 않은 도메인입니다. Firebase 콘솔 → Authentication → 설정 → 승인된 도메인에 현재 주소를 추가해 주세요.',
-          'error',
-        )
-      } else if (error.code === 'auth/popup-blocked') {
-        showToast(
-          '브라우저 팝업이 차단되었습니다. 팝업 허용 후 다시 시도해 주세요.',
+          '승인되지 않은 도메인입니다. Firebase 콘솔 승인된 도메인 설정을 확인해 주세요.',
           'error',
         )
       } else {
-        showToast('Google 로그인 중 오류가 발생했습니다. 다시 시도해 주세요.', 'error')
+        showToast('Google 로그인 중 오류가 발생했습니다.', 'error')
       }
     }
   }
 
-  // Logout
   const handleLogout = async () => {
-    try {
-      await signOut(auth)
-      showToast('로그아웃되었습니다. 일반 열람 모드로 전환합니다.', 'info')
-    } catch (error) {
-      console.error('Sign-out error:', error)
-      showToast('로그아웃 중 오류가 발생했습니다.', 'error')
-    }
+    await signOut(auth)
+    showToast('로그아웃되었습니다. 일반 열람 모드로 전환합니다.', 'info')
   }
 
-  // Research CRUD (Admin Only)
-  const handleSaveResearch = async (item) => {
+  const handleSaveGeminiKey = (newKey) => {
+    saveGeminiKey(newKey)
+    setGeminiApiKey(newKey)
+    showToast(
+      newKey
+        ? 'Gemini API 키가 현재 브라우저에 저장되었습니다.'
+        : 'Gemini API 키가 삭제되었습니다. 기본 스마트 분석 모드로 동작합니다.',
+      'info',
+    )
+  }
+
+  // Generic Firestore Save helper
+  const saveToCollection = async (collectionName, payload, docId, label) => {
     if (!isAdmin) {
-      showToast('관리자만 연구 자료를 저장할 수 있습니다.', 'error')
-      return
+      showToast('관리자만 저장할 수 있습니다.', 'error')
+      return false
     }
     setIsSaving(true)
     try {
-      const payload = {
-        title: item.title,
-        summary: item.summary,
-        researchers: item.researchers,
-        year: item.year,
-        category: item.category,
-        tags: item.tags,
-        linkUrl: item.linkUrl,
-        linkLabel: item.linkLabel,
-        updatedAt: serverTimestamp(),
-      }
-
-      if (editingResearch?.id) {
-        await updateDoc(doc(db, 'research_items', editingResearch.id), payload)
-        showToast('연구 자료가 Firestore에 수정 저장되었습니다.')
+      if (docId) {
+        await updateDoc(doc(db, collectionName, docId), {
+          ...payload,
+          updatedAt: serverTimestamp(),
+        })
+        showToast(`${label} 항목이 수정되었습니다.`)
       } else {
-        await addDoc(collection(db, 'research_items'), {
+        await addDoc(collection(db, collectionName), {
           ...payload,
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         })
-        showToast('새 연구 자료가 Firestore에 등록되었습니다.')
+        showToast(`새 ${label} 항목이 Firestore에 등록되었습니다.`)
       }
-      setIsResearchModalOpen(false)
-      setEditingResearch(null)
-    } catch (error) {
-      console.error('Save research error:', error)
+      return true
+    } catch (err) {
+      console.error(`Save ${collectionName} error:`, err)
       showToast(
-        error.code === 'permission-denied'
-          ? '쓰기 권한이 없습니다. Firestore 보안 규칙과 관리자 계정을 확인해 주세요.'
+        err.code === 'permission-denied'
+          ? '쓰기 권한이 없습니다. Firestore 보안 규칙을 확인해 주세요.'
           : '저장 중 오류가 발생했습니다.',
         'error',
       )
+      return false
     } finally {
       setIsSaving(false)
     }
   }
 
-  // Idea CRUD (Admin Only)
-  const handleSaveIdea = async (idea) => {
-    if (!isAdmin) {
-      showToast('관리자만 콘텐츠 아이디어를 저장할 수 있습니다.', 'error')
-      return
-    }
-    setIsSaving(true)
-    try {
-      const payload = {
-        title: idea.title,
-        category: idea.category,
-        status: idea.status,
-        author: idea.author,
-        target: idea.target,
-        updatedAt: idea.updatedAt,
-        content: idea.content,
-        modifiedAt: serverTimestamp(),
-      }
-
-      if (editingIdea?.id) {
-        await updateDoc(doc(db, 'content_ideas', editingIdea.id), payload)
-        showToast('콘텐츠 아이디어·초고가 Firestore에 수정 저장되었습니다.')
-      } else {
-        await addDoc(collection(db, 'content_ideas'), {
-          ...payload,
-          createdAt: serverTimestamp(),
-        })
-        showToast('새 콘텐츠 아이디어가 Firestore에 저장되었습니다.')
-      }
-      setIsIdeaModalOpen(false)
-      setEditingIdea(null)
-    } catch (error) {
-      console.error('Save idea error:', error)
-      showToast(
-        error.code === 'permission-denied'
-          ? '쓰기 권한이 없습니다. Firestore 보안 규칙과 관리자 계정을 확인해 주세요.'
-          : '저장 중 오류가 발생했습니다.',
-        'error',
-      )
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  // Confirm Delete (Admin Only)
+  // Generic Delete confirm handler
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !isAdmin) return
     try {
-      if (deleteTarget.type === 'research') {
-        await deleteDoc(doc(db, 'research_items', deleteTarget.item.id))
-        showToast('연구 자료가 삭제되었습니다.')
-      } else if (deleteTarget.type === 'idea') {
-        await deleteDoc(doc(db, 'content_ideas', deleteTarget.item.id))
-        showToast('콘텐츠 아이디어가 삭제되었습니다.')
-      }
-    } catch (error) {
-      console.error('Delete error:', error)
-      showToast('삭제 중 오류가 발생했습니다. 보안 규칙을 확인해 주세요.', 'error')
+      await deleteDoc(doc(db, deleteTarget.collectionName, deleteTarget.id))
+      showToast(`${deleteTarget.label} 항목이 삭제되었습니다.`)
+    } catch (err) {
+      console.error('Delete error:', err)
+      showToast('삭제 중 오류가 발생했습니다.', 'error')
     } finally {
       setDeleteTarget(null)
     }
   }
 
-  // Admin 1-click Sample Seeding into Firestore
-  const handleSeedResearchSamples = async () => {
+  // Seed helpers (Admin only)
+  const seedCollection = async (collectionName, items, label, reverseOrder = true) => {
     if (!isAdmin) return
     setIsSeeding(true)
     try {
-      for (const item of [...INITIAL_RESEARCH_ITEMS].reverse()) {
-        const { id: _unused, ...rest } = item
-        await addDoc(collection(db, 'research_items'), {
+      const list = reverseOrder ? [...items].reverse() : [...items]
+      for (const item of list) {
+        const { id: _ignore, ...rest } = item
+        await addDoc(collection(db, collectionName), {
           ...rest,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         })
       }
-      showToast('의류학과 샘플 연구 자료 5건이 Firestore에 저장되었습니다.')
-    } catch (error) {
-      console.error('Seed research error:', error)
-      showToast(
-        '샘플 등록에 실패했습니다. Firestore 보안 규칙이 게시되었는지 확인해 주세요.',
-        'error',
-      )
+      showToast(`${label} 샘플 데이터가 Firestore에 저장되었습니다.`)
+    } catch (err) {
+      console.error(`Seed ${collectionName} error:`, err)
+      showToast('샘플 저장 중 오류가 발생했습니다.', 'error')
     } finally {
       setIsSeeding(false)
     }
   }
 
-  const handleSeedIdeaSamples = async () => {
+  const handleSeedAllSections = async () => {
     if (!isAdmin) return
     setIsSeeding(true)
     try {
-      for (const idea of [...INITIAL_CONTENT_IDEAS].reverse()) {
-        const { id: _unused, ...rest } = idea
-        await addDoc(collection(db, 'content_ideas'), {
-          ...rest,
-          createdAt: serverTimestamp(),
-          modifiedAt: serverTimestamp(),
-        })
+      if (projects.length === 0) {
+        for (const item of [...INITIAL_PROJECTS].reverse()) {
+          const { id: _ignore, ...rest } = item
+          await addDoc(collection(db, 'research_projects'), {
+            ...rest,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        }
       }
-      showToast('연구실 샘플 아이디어 4건이 Firestore에 저장되었습니다.')
-    } catch (error) {
-      console.error('Seed ideas error:', error)
+      if (relatedStudies.length === 0) {
+        for (const item of [...INITIAL_RELATED_STUDIES].reverse()) {
+          const { id: _ignore, ...rest } = item
+          await addDoc(collection(db, 'related_studies'), {
+            ...rest,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        }
+      }
+      if (publications.length === 0) {
+        for (const item of [...INITIAL_PUBLICATIONS].reverse()) {
+          const { id: _ignore, ...rest } = item
+          await addDoc(collection(db, 'publications'), {
+            ...rest,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        }
+      }
+      if (courses.length === 0) {
+        for (const item of INITIAL_COURSES) {
+          const { id: _ignore, ...rest } = item
+          await addDoc(collection(db, 'courses'), {
+            ...rest,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        }
+      }
       showToast(
-        '샘플 등록에 실패했습니다. Firestore 보안 규칙이 게시되었는지 확인해 주세요.',
-        'error',
+        '4개 메뉴(과제 3 · 관련연구 4 · 논문 3 · 학부6/대학원8 강의) 샘플을 모두 채웠습니다!',
       )
+    } catch (err) {
+      console.error('Seed all error:', err)
+      showToast('샘플 채우기 중 오류가 발생했습니다.', 'error')
     } finally {
       setIsSeeding(false)
     }
   }
+
+  const allLoaded =
+    !loadingMap.projects &&
+    !loadingMap.related &&
+    !loadingMap.publications &&
+    !loadingMap.courses
+  const anyEmpty =
+    allLoaded &&
+    (projects.length === 0 ||
+      relatedStudies.length === 0 ||
+      publications.length === 0 ||
+      courses.length === 0)
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF7F6] text-[#1F242D]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        researchCount={researchItems.length}
-        ideaCount={contentIdeas.length}
+        counts={{
+          projects: projects.length,
+          related: relatedStudies.length,
+          publications: publications.length,
+          courses: courses.length,
+        }}
         user={user}
         isAdmin={isAdmin}
         authLoading={authLoading}
+        hasGeminiKey={Boolean(geminiApiKey)}
         onLoginClick={handleGoogleLogin}
         onLogoutClick={handleLogout}
+        onAiSettingsClick={() => setIsAiSettingsOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
@@ -365,47 +389,153 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'archive' ? (
-          <ResearchArchive
-            items={researchItems}
-            loading={researchLoading}
+        {/* Admin Quick-Seed Helper Bar if any new section is empty */}
+        {isAdmin && anyEmpty && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EBCBD1] bg-[#FDF4F6] px-5 py-3.5 text-xs text-[#5E2832]">
+            <div>
+              <strong className="text-[#8B1E2D]">관리자 빠른 시작:</strong>{' '}
+              아직 비어 있는 메뉴(연구과제 3 · 관련연구 4 · 출판논문 3 · 학부6/대학원8 강의)에 의류학과 샘플 데이터를 한 번에 채워 넣고 바로 수정해 보세요.
+            </div>
+            <button
+              type="button"
+              disabled={isSeeding}
+              onClick={handleSeedAllSections}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#8B1E2D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#6E1622] disabled:opacity-60 cursor-pointer"
+            >
+              {isSeeding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Database className="h-3.5 w-3.5" />
+              )}
+              <span>비어 있는 메뉴 샘플 한 번에 채우기</span>
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'projects' && (
+          <ProjectsSection
+            projects={projects}
+            loading={loadingMap.projects}
             isAdmin={isAdmin}
-            onAddClick={() => {
-              setEditingResearch(null)
-              setIsResearchModalOpen(true)
-            }}
-            onEditClick={(item) => {
-              setEditingResearch(item)
-              setIsResearchModalOpen(true)
-            }}
-            onDeleteClick={(item) =>
-              setDeleteTarget({ type: 'research', item })
-            }
-            onSeedSampleData={handleSeedResearchSamples}
+            isSaving={isSaving}
             isSeeding={isSeeding}
+            onSaveProject={(payload, docId) =>
+              saveToCollection('research_projects', payload, docId, '연구과제')
+            }
+            onDeleteRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'research_projects',
+                id: item.id,
+                title: item.title,
+                label: '연구과제',
+              })
+            }
+            onSeedProjects={() =>
+              seedCollection('research_projects', INITIAL_PROJECTS, '연구과제 3건', true)
+            }
           />
-        ) : (
-          <ContentStudio
-            ideas={contentIdeas}
-            loading={ideasLoading}
+        )}
+
+        {activeTab === 'related' && (
+          <RelatedStudiesSection
+            records={relatedStudies}
+            projects={projects}
+            savedInsights={aiInsights}
+            loading={loadingMap.related}
             isAdmin={isAdmin}
-            onAddClick={() => {
-              setEditingIdea(null)
-              setIsIdeaModalOpen(true)
-            }}
-            onEditClick={(item) => {
-              setEditingIdea(item)
-              setIsIdeaModalOpen(true)
-            }}
-            onDeleteClick={(item) => setDeleteTarget({ type: 'idea', item })}
-            onAiBadgeClick={() =>
-              showToast(
-                'AI 초고 자동 생성 기능은 3단계(Gemini API 연동)에서 추가될 예정입니다.',
-                'info',
+            isSaving={isSaving}
+            isSeeding={isSeeding}
+            geminiApiKey={geminiApiKey}
+            onOpenAiSettings={() => setIsAiSettingsOpen(true)}
+            onSaveRecord={(payload, docId) =>
+              saveToCollection('related_studies', payload, docId, '관련연구·미팅')
+            }
+            onDeleteRecordRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'related_studies',
+                id: item.id,
+                title: item.title,
+                label: '관련연구·미팅 기록',
+              })
+            }
+            onSaveAiInsight={(payload) =>
+              saveToCollection('ai_insights', payload, null, 'AI 후속 연구 분석')
+            }
+            onDeleteInsightRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'ai_insights',
+                id: item.id,
+                title: item.focusQuestion || 'AI 분석 리포트',
+                label: 'AI 분석 이력',
+              })
+            }
+            onSeedRecords={() =>
+              seedCollection(
+                'related_studies',
+                INITIAL_RELATED_STUDIES,
+                '관련연구·미팅 4건',
+                true,
               )
             }
-            onSeedSampleIdeas={handleSeedIdeaSamples}
+            onNotify={showToast}
+          />
+        )}
+
+        {activeTab === 'publications' && (
+          <PublicationsSection
+            publications={publications}
+            loading={loadingMap.publications}
+            isAdmin={isAdmin}
+            isSaving={isSaving}
             isSeeding={isSeeding}
+            geminiApiKey={geminiApiKey}
+            onSavePublication={(payload, docId) =>
+              saveToCollection('publications', payload, docId, '출판 논문')
+            }
+            onDeleteRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'publications',
+                id: item.id,
+                title: item.title,
+                label: '출판 논문',
+              })
+            }
+            onSeedPublications={() =>
+              seedCollection('publications', INITIAL_PUBLICATIONS, '출판 논문 3편', true)
+            }
+            onNotify={showToast}
+          />
+        )}
+
+        {activeTab === 'courses' && (
+          <CoursesSection
+            courses={courses}
+            projects={projects}
+            publications={publications}
+            loading={loadingMap.courses}
+            isAdmin={isAdmin}
+            isSaving={isSaving}
+            isSeeding={isSeeding}
+            onSaveCourse={(payload, docId) =>
+              saveToCollection('courses', payload, docId, '강의')
+            }
+            onDeleteRequest={(item) =>
+              setDeleteTarget({
+                collectionName: 'courses',
+                id: item.id,
+                title: item.title,
+                label: '강의',
+              })
+            }
+            onSeedCourses={() =>
+              seedCollection(
+                'courses',
+                INITIAL_COURSES,
+                '학부 6과목 + 대학원 8과목',
+                false,
+              )
+            }
+            onNavigateTab={setActiveTab}
           />
         )}
       </main>
@@ -416,58 +546,32 @@ export default function App() {
             Fashion &amp; Textile Lab Archive · 의류학과 연구실 아카이브
           </p>
           <p>
-            Firebase Cloud Firestore 실시간 연동 · 관리자는 Google 로그인 후 편집 가능
+            Firebase Cloud Firestore 실시간 연동 · 브라우저 PDF 파싱 &amp; AI 후속 연구 도출
           </p>
         </div>
       </footer>
 
-      {/* Admin Modals */}
+      {/* AI Key Settings Modal */}
+      <AiSettingsModal
+        isOpen={isAiSettingsOpen}
+        currentKey={geminiApiKey}
+        onSave={handleSaveGeminiKey}
+        onClose={() => setIsAiSettingsOpen(false)}
+      />
+
+      {/* Delete Confirm Modal */}
       {isAdmin && (
-        <>
-          <ResearchModal
-            isOpen={isResearchModalOpen}
-            initialData={editingResearch}
-            isSaving={isSaving}
-            onSave={handleSaveResearch}
-            onClose={() => {
-              setIsResearchModalOpen(false)
-              setEditingResearch(null)
-            }}
-          />
-
-          <IdeaModal
-            isOpen={isIdeaModalOpen}
-            initialData={editingIdea}
-            isSaving={isSaving}
-            onSave={handleSaveIdea}
-            onClose={() => {
-              setIsIdeaModalOpen(false)
-              setEditingIdea(null)
-            }}
-            onAiBadgeClick={() =>
-              showToast(
-                'AI 초고 자동 생성 기능은 3단계(Gemini API 연동)에서 추가될 예정입니다.',
-                'info',
-              )
-            }
-          />
-
-          <ConfirmModal
-            isOpen={Boolean(deleteTarget)}
-            title={
-              deleteTarget?.type === 'research'
-                ? '연구 자료를 삭제할까요?'
-                : '콘텐츠 아이디어를 삭제할까요?'
-            }
-            message={
-              deleteTarget
-                ? `「${deleteTarget.item.title}」 항목이 Firestore 데이터베이스에서 영구 삭제됩니다.`
-                : ''
-            }
-            onConfirm={handleConfirmDelete}
-            onCancel={() => setDeleteTarget(null)}
-          />
-        </>
+        <ConfirmModal
+          isOpen={Boolean(deleteTarget)}
+          title={`${deleteTarget?.label || '항목'}을(를) 삭제할까요?`}
+          message={
+            deleteTarget
+              ? `「${deleteTarget.title}」 항목이 Firestore 데이터베이스에서 영구 삭제됩니다.`
+              : ''
+          }
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
       )}
 
       {/* Toast Notification */}
