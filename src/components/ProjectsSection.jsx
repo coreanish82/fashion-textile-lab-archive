@@ -13,8 +13,10 @@ import {
   Database,
   Loader2,
   X,
+  ArrowDownUp,
 } from 'lucide-react'
 import { PROJECT_STATUSES } from '../data/sampleData'
+import { sortItemsByDate } from '../utils/sortByDate'
 
 const STATUS_BADGE = {
   '진행 중': 'bg-[#FDF2F4] text-[#8B1E2D] border-[#F0CCD2]',
@@ -49,6 +51,7 @@ export default function ProjectsSection({
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('전체')
+  const [sortOrder, setSortOrder] = useState('desc')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -80,7 +83,7 @@ export default function ProjectsSection({
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return projects.filter((p) => {
+    const filtered = projects.filter((p) => {
       const matchesStatus =
         selectedStatus === '전체' || p.status === selectedStatus
       const matchesQuery =
@@ -92,7 +95,8 @@ export default function ProjectsSection({
         (p.tags || []).some((t) => t.toLowerCase().includes(q))
       return matchesStatus && matchesQuery
     })
-  }, [projects, searchQuery, selectedStatus])
+    return sortItemsByDate(filtered, (p) => p.period, sortOrder)
+  }, [projects, searchQuery, selectedStatus, sortOrder])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -193,7 +197,22 @@ export default function ProjectsSection({
           })}
         </div>
 
-        <div className="relative w-full md:w-72">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3 py-2 text-xs font-semibold text-[#5A4348] transition hover:border-[#8B1E2D]/40 hover:bg-[#FDF2F4] hover:text-[#8B1E2D] cursor-pointer"
+            title="과제 시작일 기준 정렬 전환"
+          >
+            <ArrowDownUp className="h-3.5 w-3.5 text-[#8B1E2D]" />
+            <span>
+              {sortOrder === 'desc' ? '수행기간 최신순' : '수행기간 오래된순'}
+            </span>
+          </button>
+
+          <div className="relative w-full md:w-64">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
           <input
             type="text"
@@ -211,6 +230,7 @@ export default function ProjectsSection({
               <X className="h-3.5 w-3.5" />
             </button>
           )}
+          </div>
         </div>
       </div>
 

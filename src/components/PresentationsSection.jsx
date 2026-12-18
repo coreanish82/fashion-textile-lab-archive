@@ -16,8 +16,10 @@ import {
   Database,
   Loader2,
   X,
+  ArrowDownUp,
 } from 'lucide-react'
 import { PRESENTATION_SCOPES, PRESENTATION_FORMATS } from '../data/sampleData'
+import { sortItemsByDate } from '../utils/sortByDate'
 
 const FORMAT_BADGE = {
   구두발표: 'bg-[#FDF2F4] text-[#8B1E2D] border-[#F0CCD2]',
@@ -53,6 +55,7 @@ export default function PresentationsSection({
   const [selectedFormat, setSelectedFormat] = useState('전체')
   const [selectedTag, setSelectedTag] = useState('전체')
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('desc')
 
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
@@ -90,7 +93,7 @@ export default function PresentationsSection({
 
   const filteredPresentations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return presentations.filter((p) => {
+    const filtered = presentations.filter((p) => {
       const matchesScope =
         selectedScope === '전체' || p.scope === selectedScope
       const matchesFormat =
@@ -108,7 +111,8 @@ export default function PresentationsSection({
         (p.tags || []).some((t) => t.toLowerCase().includes(q))
       return matchesScope && matchesFormat && matchesTag && matchesQuery
     })
-  }, [presentations, selectedScope, selectedFormat, selectedTag, searchQuery])
+    return sortItemsByDate(filtered, (p) => p.date, sortOrder)
+  }, [presentations, selectedScope, selectedFormat, selectedTag, searchQuery, sortOrder])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -229,24 +233,40 @@ export default function PresentationsSection({
             </div>
           </div>
 
-          <div className="relative w-full lg:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="발표 제목, 학회명, 발표자 검색..."
-              className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2 pl-9 pr-9 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3 py-2 text-xs font-semibold text-[#5A4348] transition hover:border-[#8B1E2D]/40 hover:bg-[#FDF2F4] hover:text-[#8B1E2D] cursor-pointer"
+              title="실제 발표일 기준 정렬 전환"
+            >
+              <ArrowDownUp className="h-3.5 w-3.5 text-[#8B1E2D]" />
+              <span>
+                {sortOrder === 'desc' ? '발표일 최신순' : '발표일 오래된순'}
+              </span>
+            </button>
+
+            <div className="relative w-full lg:w-64">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="발표 제목, 학회명, 발표자 검색..."
+                className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2 pl-9 pr-9 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

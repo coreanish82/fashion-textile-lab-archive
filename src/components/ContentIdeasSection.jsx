@@ -17,8 +17,10 @@ import {
   Database,
   X,
   CheckCircle2,
+  ArrowDownUp,
 } from 'lucide-react'
 import { IDEA_CATEGORIES, IDEA_STATUSES } from '../data/sampleData'
+import { sortItemsByDate } from '../utils/sortByDate'
 import {
   GEMINI_MODEL,
   generateContentDraftWithGemini,
@@ -72,6 +74,7 @@ export default function ContentIdeasSection({
 }) {
   const [selectedCategory, setSelectedCategory] = useState('전체')
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('desc')
 
   // Admin AI Generator State
   const [topicInput, setTopicInput] = useState('')
@@ -116,7 +119,7 @@ export default function ContentIdeasSection({
 
   const filteredIdeas = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return ideas.filter((idea) => {
+    const filtered = ideas.filter((idea) => {
       const matchesCat =
         selectedCategory === '전체' || idea.category === selectedCategory
       const matchesQuery =
@@ -127,7 +130,12 @@ export default function ContentIdeasSection({
         (idea.target || '').toLowerCase().includes(q)
       return matchesCat && matchesQuery
     })
-  }, [ideas, selectedCategory, searchQuery])
+    return sortItemsByDate(
+      filtered,
+      (i) => i.updatedDate || (typeof i.updatedAt === 'string' ? i.updatedAt : ''),
+      sortOrder,
+    )
+  }, [ideas, selectedCategory, searchQuery, sortOrder])
 
   const handleGenerate = async () => {
     setAiError('')
@@ -548,24 +556,40 @@ export default function ContentIdeasSection({
           })}
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="제목, 내용, 작성자 검색..."
-            className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2 pl-9 pr-9 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3 py-2 text-xs font-semibold text-[#5A4348] transition hover:border-[#8B1E2D]/40 hover:bg-[#FDF2F4] hover:text-[#8B1E2D] cursor-pointer"
+            title="작성일 기준 정렬 전환"
+          >
+            <ArrowDownUp className="h-3.5 w-3.5 text-[#8B1E2D]" />
+            <span>
+              {sortOrder === 'desc' ? '작성일 최신순' : '작성일 오래된순'}
+            </span>
+          </button>
+
+          <div className="relative w-full md:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="제목, 내용, 작성자 검색..."
+              className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2 pl-9 pr-9 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

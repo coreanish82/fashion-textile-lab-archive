@@ -19,8 +19,10 @@ import {
   FileCheck2,
   Download,
   Paperclip,
+  ArrowDownUp,
 } from 'lucide-react'
 import { extractTextFromPdf } from '../utils/pdfParser'
+import { sortItemsByDate } from '../utils/sortByDate'
 import {
   analyzePaperFromPdfText,
   formatGeminiErrorMessage,
@@ -59,6 +61,7 @@ export default function PublicationsSection({
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedKeyword, setSelectedKeyword] = useState('전체')
+  const [sortOrder, setSortOrder] = useState('desc')
 
   // PDF Upload & Extraction state
   const fileInputRef = useRef(null)
@@ -82,7 +85,7 @@ export default function PublicationsSection({
 
   const filteredPublications = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return publications.filter((pub) => {
+    const filtered = publications.filter((pub) => {
       const kws = pub.keywords || []
       const matchesKw =
         selectedKeyword === '전체' || kws.includes(selectedKeyword)
@@ -95,7 +98,8 @@ export default function PublicationsSection({
         kws.some((k) => k.toLowerCase().includes(q))
       return matchesKw && matchesQuery
     })
-  }, [publications, searchQuery, selectedKeyword])
+    return sortItemsByDate(filtered, (p) => p.year, sortOrder)
+  }, [publications, searchQuery, selectedKeyword, sortOrder])
 
   const handlePdfFile = async (file) => {
     if (!file) return
@@ -444,13 +448,13 @@ export default function PublicationsSection({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#374151]">
-                  발행연도 (Year)
+                  발행연도 / 연월 (Year)
                 </label>
                 <input
                   type="text"
                   value={form.year}
                   onChange={(e) => setForm({ ...form, year: e.target.value })}
-                  placeholder="2026"
+                  placeholder="예: 2026.05 또는 2026"
                   className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3.5 py-2 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
                 />
               </div>
@@ -613,26 +617,42 @@ export default function PublicationsSection({
         )}
       </div>
 
-      {/* Search & Keyword Filter */}
+      {/* Search, Sort & Keyword Filter */}
       <div className="space-y-3.5 rounded-2xl border border-[#EAE1DF] bg-white p-5 shadow-[0_1px_3px_rgba(139,30,45,0.03)]">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="논문 제목, 저자, 학술지, 초록, 키워드로 검색..."
-            className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2.5 pl-10 pr-10 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="논문 제목, 저자, 학술지, 초록, 키워드로 검색..."
+              className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2.5 pl-10 pr-10 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+            }
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3.5 py-2.5 text-xs font-semibold text-[#5A4348] transition hover:border-[#8B1E2D]/40 hover:bg-[#FDF2F4] hover:text-[#8B1E2D] cursor-pointer"
+            title="발행연도/연월 기준 정렬 전환"
+          >
+            <ArrowDownUp className="h-3.5 w-3.5 text-[#8B1E2D]" />
+            <span>
+              {sortOrder === 'desc' ? '출판 최신순' : '출판 오래된순'}
+            </span>
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

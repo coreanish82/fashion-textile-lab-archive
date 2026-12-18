@@ -20,8 +20,10 @@ import {
   History,
   Globe,
   Lock,
+  ArrowDownUp,
 } from 'lucide-react'
 import { RELATED_RECORD_TYPES } from '../data/sampleData'
+import { sortItemsByDate } from '../utils/sortByDate'
 import {
   analyzeRelatedStudiesForFollowUp,
   formatGeminiErrorMessage,
@@ -62,6 +64,7 @@ export default function RelatedStudiesSection({
   const [visibilityFilter, setVisibilityFilter] = useState('전체')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState('전체')
+  const [sortOrder, setSortOrder] = useState('desc')
 
   // AI Follow-up analysis state
   const [focusQuestion, setFocusQuestion] = useState('')
@@ -110,7 +113,7 @@ export default function RelatedStudiesSection({
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return visibleRecords.filter((rec) => {
+    const filtered = visibleRecords.filter((rec) => {
       const recIsPublic = rec.isPublic !== false
       const matchesVisibility =
         !isAdmin ||
@@ -130,7 +133,8 @@ export default function RelatedStudiesSection({
         (rec.tags || []).some((t) => t.toLowerCase().includes(q))
       return matchesVisibility && matchesType && matchesTag && matchesQuery
     })
-  }, [visibleRecords, isAdmin, visibilityFilter, selectedType, selectedTag, searchQuery])
+    return sortItemsByDate(filtered, (r) => r.date, sortOrder)
+  }, [visibleRecords, isAdmin, visibilityFilter, selectedType, selectedTag, searchQuery, sortOrder])
 
   const studyCount = records.filter((r) => r.recordType === '관련 연구 자료').length
   const meetingCount = records.filter((r) => r.recordType === '랩 미팅 기록').length
@@ -504,24 +508,40 @@ export default function RelatedStudiesSection({
             )}
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="자료·미팅 내용, 키워드 검색..."
-              className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2 pl-9 pr-9 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] px-3 py-2 text-xs font-semibold text-[#5A4348] transition hover:border-[#8B1E2D]/40 hover:bg-[#FDF2F4] hover:text-[#8B1E2D] cursor-pointer"
+              title="실제 기록·미팅 날짜 기준 정렬 전환"
+            >
+              <ArrowDownUp className="h-3.5 w-3.5 text-[#8B1E2D]" />
+              <span>
+                {sortOrder === 'desc' ? '날짜 최신순' : '날짜 오래된순'}
+              </span>
+            </button>
+
+            <div className="relative w-full md:w-64">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B7E]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="자료·미팅 내용, 키워드 검색..."
+                className="w-full rounded-xl border border-[#E2D4D6] bg-[#FCF9F9] py-2 pl-9 pr-9 text-sm outline-none focus:border-[#8B1E2D] focus:bg-white"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8C7B7E] hover:bg-[#F3E8EA] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
